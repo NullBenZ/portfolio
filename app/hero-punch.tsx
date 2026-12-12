@@ -9,6 +9,8 @@ const SCROLL_LENGTH_VH = 100;
 const MOBILE_LENGTH_VH = 55;
 const SHAKE_PX = 3;
 const FIST_SIZE_PX = 192;
+const SAMPLE_FRAMES = 18;
+const FRAME_BUDGET_MS = 1000 / 60;
 const IMPACT = 0.4;
 const ENTRY_EASE = "power2.in";
 const PUNCH_EASE = "back.out(1.15)";
@@ -46,6 +48,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
           const mobile = conditions!.mobile;
           const reduced = conditions!.reduced;
           let pin: ScrollTrigger | undefined;
+          let sampleFrames: ((time: number, delta: number) => void) | undefined;
 
           if (reduced) {
             gsap
@@ -60,13 +63,15 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               .to(hero, { opacity: 0, ease: "none" }, 0)
               .from(about, { opacity: 0, ease: "none" }, 0);
           } else {
-            const measure = () => {
-              const width = document.documentElement.clientWidth;
-              root.style.marginInline = `calc(50% - ${width / 2}px)`;
-            };
-            measure();
+            const name = hero.querySelector("h1")!;
             root.classList.add("punch-enabled");
             gsap.set(fist, { width: `min(${FIST_SIZE_PX}px, 34vw)` });
+            const measure = () => {
+              const center = name.offsetTop + name.offsetHeight * 0.68;
+              fist.style.top =
+                Math.max(0, center - fist.offsetHeight / 2) + "px";
+            };
+            measure();
             const timeline = gsap.timeline({
               scrollTrigger: {
                 trigger: root,
@@ -83,6 +88,10 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
                 invalidateOnRefresh: true,
                 onRefreshInit: measure,
                 onToggle: ({ isActive }) => {
+                  if (sampleFrames) {
+                    if (isActive) gsap.ticker.add(sampleFrames);
+                    else gsap.ticker.remove(sampleFrames);
+                  }
                   for (const layer of [hero, about, fist]) {
                     layer.style.willChange = isActive
                       ? "transform, opacity"
@@ -92,10 +101,11 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               },
             });
             pin = timeline.scrollTrigger;
-            const impactX = () => {
-              const name = hero.querySelector("h1")!;
-              return name.offsetLeft + name.offsetWidth - stage.clientWidth;
-            };
+            const impactX = () =>
+              Math.min(
+                name.offsetLeft + name.offsetWidth - stage.clientWidth,
+                -fist.offsetWidth * 0.85,
+              );
             timeline
               .to(fist, { x: impactX, duration: IMPACT, ease: ENTRY_EASE }, 0)
               .to(
@@ -126,7 +136,43 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
                 },
                 IMPACT,
               );
-            if (!mobile) {
+            if (mobile) {
+              // Keep the current scroll position and pin length when switching to opacity.
+              let frames = 0;
+              let elapsed = 0;
+              const sample = (_time: number, delta: number) => {
+                if (!pin?.isActive || document.hidden) {
+                  frames = elapsed = 0;
+                  return;
+                }
+                elapsed += delta;
+                if (++frames < SAMPLE_FRAMES) return;
+                if (elapsed / frames > FRAME_BUDGET_MS + 1) {
+                  gsap.ticker.remove(sample);
+                  sampleFrames = undefined;
+                  const progress = timeline.progress();
+                  timeline
+                    .progress(0)
+                    .clear()
+                    .fromTo(
+                      hero,
+                      { opacity: 1 },
+                      { opacity: 0, duration: 1, ease: "none" },
+                      0,
+                    )
+                    .fromTo(
+                      about,
+                      { opacity: 0, scale: 1 },
+                      { opacity: 1, duration: 1, ease: "none" },
+                      0,
+                    )
+                    .progress(progress);
+                }
+                frames = elapsed = 0;
+              };
+              sampleFrames = sample;
+              if (pin?.isActive) gsap.ticker.add(sample);
+            } else {
               timeline
                 .to(
                   [hero, about, fist],
@@ -197,7 +243,8 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
             window.removeEventListener("hashchange", followHash);
             window.removeEventListener("pageshow", followHash);
             root.classList.remove("punch-enabled");
-            root.style.marginInline = "";
+            if (sampleFrames) gsap.ticker.remove(sampleFrames);
+            fist.style.top = "";
             for (const layer of [hero, about, fist])
               layer.style.willChange = "";
           };

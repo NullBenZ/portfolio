@@ -85,59 +85,117 @@ export default function Home() {
     <>
       <header className="wrap flex items-center justify-between">
         <nav aria-label="Sections">
-          {sections.map(name=><a key={name} href={"#"+name.toLowerCase()}>{name}</a>)}
+          {sections.map((name) => (
+            <a key={name} href={"#" + name.toLowerCase()}>
+              {name}
+            </a>
+          ))}
         </nav>
         <ThemeToggle />
       </header>
       <main>
         <HeroPunch>
           <section tabIndex={-1} id="hero">
-            <h1>shakti <span>singh</span></h1>
+            <h1>
+              shakti <span>singh</span>
+            </h1>
             <p>I build Linux tools and explore cybersecurity.</p>
-            <p>With <a href="#projects">Eidolon</a>, you can check Hyprland changes before applying them.</p>
+            <p>
+              With <a href="#projects">Eidolon</a>, you can check Hyprland
+              changes before applying them.
+            </p>
             <Socials />
           </section>
           <section tabIndex={-1} id="about">
             <h2>About</h2>
-            <p>I wanted to understand how things break, so I could learn how to fix them and make them even better.</p>
-            <p>That curiosity brought me to cybersecurity. I also like drawing, anime and music.</p>
+            <p>
+              I wanted to understand how things break, so I could learn how to
+              fix them and make them even better.
+            </p>
+            <p>
+              That curiosity brought me to cybersecurity. I also like drawing,
+              anime and music.
+            </p>
           </section>
         </HeroPunch>
         <section id="skills">
           <h2>Skills</h2>
           <ul>
-            {skills.map(icon => {
-              const name = icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
-              return <li key={name}>
-                {icon ? <Icon icon={icon} size={34}/> : <Network size={34}/>}
-                <span>{name}</span>
-                {icon===siRust && <small>learning</small>}
-              </li>
+            {skills.map((icon) => {
+              const name =
+                icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
+              return (
+                <li key={name}>
+                  {icon ? (
+                    <Icon icon={icon} size={34} />
+                  ) : (
+                    <Network size={34} />
+                  )}
+                  <span>{name}</span>
+                  {icon === siRust && <small>learning</small>}
+                </li>
+              );
             })}
           </ul>
         </section>
         <section id="projects">
           <h2>Projects</h2>
           <article>
-            <Image src={screenshot} alt="Eidolon terminal showing setup checks and a configuration diff" unoptimized />
+            <Image
+              src={screenshot}
+              alt="Eidolon terminal showing setup checks and a configuration diff"
+              unoptimized
+            />
             <div>
               <span>01</span>
-              <h3>Eidolon <a aria-label="Eidolon on GitHub" href="https://github.com/nullbenz/eidolon"><Icon icon={siGithub} size={26}/></a></h3>
-              <p>Edit a temporary copy of your Hyprland configuration. Eidolon checks it against your machine and shows exactly what would change before you apply it.</p>
+              <h3>
+                Eidolon{" "}
+                <a
+                  aria-label="Eidolon on GitHub"
+                  href="https://github.com/nullbenz/eidolon"
+                >
+                  <Icon icon={siGithub} size={26} />
+                </a>
+              </h3>
+              <p>
+                Edit a temporary copy of your Hyprland configuration. Eidolon
+                checks it against your machine and shows exactly what would
+                change before you apply it.
+              </p>
             </div>
           </article>
         </section>
         <section id="experience">
           <h2>Experience</h2>
-          <ul><li><h3>Linux tooling</h3><p>Built <a href="https://github.com/nullbenz/eidolon">Eidolon</a> to distinguish verified configuration issues from likely problems and unknowns.</p></li></ul>
+          <ul>
+            <li>
+              <h3>Linux tooling</h3>
+              <p>
+                Built <a href="https://github.com/nullbenz/eidolon">Eidolon</a>{" "}
+                to distinguish verified configuration issues from likely
+                problems and unknowns.
+              </p>
+            </li>
+          </ul>
         </section>
         <section id="contact">
           <h2>Contact</h2>
           <form>
-            <label>Name<input autoComplete="name" name="name" /></label>
-            <label>Email<input type="email" autoComplete="email" name="email" /></label>
-            <label>Message<textarea rows={5} name="message" /></label>
-            <button disabled type="submit">Submit</button>
+            <label>
+              Name
+              <input autoComplete="name" name="name" />
+            </label>
+            <label>
+              Email
+              <input type="email" autoComplete="email" name="email" />
+            </label>
+            <label>
+              Message
+              <textarea rows={5} name="message" />
+            </label>
+            <button disabled type="submit">
+              Submit
+            </button>
           </form>
           <Socials />
         </section>

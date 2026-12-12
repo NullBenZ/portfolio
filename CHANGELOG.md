@@ -54,3 +54,17 @@ Created `CHANGELOG.md` to preserve the earlier work and verification results. Ad
 **Checks.** Lint and TypeScript passed. The normal Webpack build failed on Google Fonts DNS. A production Webpack build passed with the Google Fonts response supplied from the existing local Next cache. A temporary jsdom test with simulated geometry and real GSAP passed for desktop, mobile and reduced motion. It covered initial #about loading, jumps from below, keyboard focus, reversal, impact and shake values, and trigger disposal.
 
 **Open.** Chromium could not start in the sandbox. Real browser hash refresh, visual timing, horizontal overflow and device frame rates remain unverified. Mobile uses the lighter version. No automatic frame-rate fallback was tested. Later milestones remain untouched.
+
+## 2026-12-12 — 08 · Milestone 1 redesign
+
+Rebuilt the six sections in `app/page.tsx` and `app/globals.css` using the requested frontend-design guidance. Chose Retro-Futuristic with a cyan and magenta dot display, subtle scanlines, an indented surname and DM Mono UI. Kept the light toggle with darker foreground variants. Reused portfolio text and project facts from the previous projects. Experience describes Eidolon work without claiming employment. Converted the existing CLI capture to `app/eidolon.webp`. The form remains disabled and the inherited Discord link is unverified.
+
+Changed `app/layout.tsx` to serve `app/bitcount-grid-double.woff2` locally through Next. Verified the cached Latin Google font includes all five axes. The display uses weight 310, automatic optical sizing, normal style, slant 0, cursive 0.5, shape 0 and expansion 0. The earlier Hanken asset remains on disk.
+
+**Checks.** Lint, TypeScript and the Webpack production build passed offline. Checked the production HTML section order and base palette contrast. Browser appearance and actual mobile rendering remain unverified because of the sandbox browser startup restriction.
+
+## 2026-12-12 — 09 · Milestone 2 redesign
+
+Updated `app/hero-punch.tsx` and `app/globals.css` to use a full-width clipped stage, align the labeled fist to the name, and allow room for its entry. Retained the single reversible impact, direct navigation, focus handling and unpinned reduced-motion crossfade. Added mobile frame sampling during the pin. Sustained slow frames switch the remaining scrub to opacity while preserving scroll progress.
+
+**Checks.** Lint, TypeScript and the Webpack build passed. Temporary jsdom tests with GSAP passed for simulated desktop, mobile, reduced motion and forced 33ms frames. Checked initial About hash, jumps from below, keyboard focus, reversal, impact, shake and cleanup. Actual device performance, visual timing, browser hash restoration and overflow remain unverified. No later milestones were added.
