@@ -1,12 +1,10 @@
 import localFont from "next/font/local";
 import "./globals.css";
 
-const display = localFont({
-  src: "./bitcount-grid-double.woff2",
+const hanken = localFont({
+  src: "./hanken.woff2",
   weight: "100 900",
-  display: "swap",
-  variable: "--bitcount",
-  adjustFontFallback: false,
+  variable: "--hanken",
 });
 const mono = localFont({
   src: "./dm-mono.woff2",
@@ -24,7 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${mono.variable} ${display.variable}`}
+      className={`${hanken.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <head>

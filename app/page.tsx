@@ -96,7 +96,7 @@ export default function Home() {
       <main>
         <HeroPunch>
           <section tabIndex={-1} id="hero">
-            <h1>
+            <h1 className="display-heading">
               shakti <span>singh</span>
             </h1>
             <p>I build Linux tools and explore cybersecurity.</p>
@@ -107,7 +107,7 @@ export default function Home() {
             <Socials />
           </section>
           <section tabIndex={-1} id="about">
-            <h2>About</h2>
+            <h2 className="display-heading">About</h2>
             <p>
               I wanted to understand how things break, so I could learn how to
               fix them and make them even better.
@@ -119,7 +119,7 @@ export default function Home() {
           </section>
         </HeroPunch>
         <section id="skills">
-          <h2>Skills</h2>
+          <h2 className="display-heading">Skills</h2>
           <ul>
             {skills.map((icon) => {
               const name =
@@ -139,7 +139,7 @@ export default function Home() {
           </ul>
         </section>
         <section id="projects">
-          <h2>Projects</h2>
+          <h2 className="display-heading">Projects</h2>
           <article>
             <Image
               src={screenshot}
@@ -166,7 +166,7 @@ export default function Home() {
           </article>
         </section>
         <section id="experience">
-          <h2>Experience</h2>
+          <h2 className="display-heading">Experience</h2>
           <ul>
             <li>
               <h3>Linux tooling</h3>
@@ -179,7 +179,7 @@ export default function Home() {
           </ul>
         </section>
         <section id="contact">
-          <h2>Contact</h2>
+          <h2 className="display-heading">Contact</h2>
           <form>
             <label>
               Name

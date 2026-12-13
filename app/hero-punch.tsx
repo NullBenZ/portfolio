@@ -5,25 +5,15 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { Punch, animatePunch, IMPACT } from "./punch";
+
 const SCROLL_LENGTH_VH = 100;
 const MOBILE_LENGTH_VH = 55;
 const SHAKE_PX = 3;
-const FIST_SIZE_PX = 192;
 const SAMPLE_FRAMES = 18;
 const FRAME_BUDGET_MS = 1000 / 60;
-const IMPACT = 0.4;
-const ENTRY_EASE = "power2.in";
-const PUNCH_EASE = "back.out(1.15)";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-function Fist() {
-  return (
-    <div className="grid size-full place-items-center bg-surface text-center font-mono text-sm">
-      FIST: placeholder
-    </div>
-  );
-}
 
 export default function HeroPunch({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -34,7 +24,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
       const stage = root.querySelector<HTMLElement>(".punch-stage")!;
       const hero = stage.querySelector<HTMLElement>("#hero")!;
       const about = stage.querySelector<HTMLElement>("#about")!;
-      const fist = stage.querySelector<HTMLElement>(".punch-fist")!;
+      const fist = stage.querySelector<HTMLElement>(".punch-slider")!;
       const media = gsap.matchMedia();
       let initialLoad = true;
 
@@ -63,15 +53,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               .to(hero, { opacity: 0, ease: "none" }, 0)
               .from(about, { opacity: 0, ease: "none" }, 0);
           } else {
-            const name = hero.querySelector("h1")!;
             root.classList.add("punch-enabled");
-            gsap.set(fist, { width: `min(${FIST_SIZE_PX}px, 34vw)` });
-            const measure = () => {
-              const center = name.offsetTop + name.offsetHeight * 0.68;
-              fist.style.top =
-                Math.max(0, center - fist.offsetHeight / 2) + "px";
-            };
-            measure();
             const timeline = gsap.timeline({
               scrollTrigger: {
                 trigger: root,
@@ -86,7 +68,6 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
                   ),
                 scrub: true,
                 invalidateOnRefresh: true,
-                onRefreshInit: measure,
                 onToggle: ({ isActive }) => {
                   if (sampleFrames) {
                     if (isActive) gsap.ticker.add(sampleFrames);
@@ -101,41 +82,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               },
             });
             pin = timeline.scrollTrigger;
-            const impactX = () =>
-              Math.min(
-                name.offsetLeft + name.offsetWidth - stage.clientWidth,
-                -fist.offsetWidth * 0.85,
-              );
-            timeline
-              .to(fist, { x: impactX, duration: IMPACT, ease: ENTRY_EASE }, 0)
-              .to(
-                hero,
-                {
-                  x: () => -innerWidth,
-                  duration: 1 - IMPACT,
-                  ease: PUNCH_EASE,
-                },
-                IMPACT,
-              )
-              .to(
-                fist,
-                {
-                  x: () => -innerWidth - fist.offsetWidth,
-                  duration: 1 - IMPACT,
-                  ease: PUNCH_EASE,
-                },
-                IMPACT,
-              )
-              .from(
-                about,
-                {
-                  opacity: 0,
-                  scale: 0.96,
-                  duration: 1 - IMPACT,
-                  ease: "power2.out",
-                },
-                IMPACT,
-              );
+            animatePunch(timeline, fist, mobile, { hero, about });
             if (mobile) {
               // Keep the current scroll position and pin length when switching to opacity.
               let frames = 0;
@@ -150,6 +97,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
                 if (elapsed / frames > FRAME_BUDGET_MS + 1) {
                   gsap.ticker.remove(sample);
                   sampleFrames = undefined;
+                  fist.hidden = true;
                   const progress = timeline.progress();
                   timeline
                     .progress(0)
@@ -162,7 +110,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
                     )
                     .fromTo(
                       about,
-                      { opacity: 0, scale: 1 },
+                      { opacity: 0, x: 0 },
                       { opacity: 1, duration: 1, ease: "none" },
                       0,
                     )
@@ -175,12 +123,12 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
             } else {
               timeline
                 .to(
-                  [hero, about, fist],
+                  [hero, about],
                   { y: SHAKE_PX, duration: 0.018, ease: "none" },
                   IMPACT,
                 )
                 .to(
-                  [hero, about, fist],
+                  [hero, about],
                   { y: 0, duration: 0.032, ease: "power1.out" },
                   IMPACT + 0.018,
                 );
@@ -242,9 +190,9 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
             root.removeEventListener("focusin", focus);
             window.removeEventListener("hashchange", followHash);
             window.removeEventListener("pageshow", followHash);
+            fist.hidden = false;
             root.classList.remove("punch-enabled");
             if (sampleFrames) gsap.ticker.remove(sampleFrames);
-            fist.style.top = "";
             for (const layer of [hero, about, fist])
               layer.style.willChange = "";
           };
@@ -259,9 +207,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
     <div ref={frame}>
       <div className="punch-stage">
         {children}
-        <div className="punch-fist" aria-hidden="true">
-          <Fist />
-        </div>
+        <Punch />
       </div>
     </div>
   );

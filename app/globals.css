@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
+  --font-sans: var(--hanken), system-ui, sans-serif;
+  --color-border: var(--border);
+  --color-rose: var(--rose);
   --font-mono: var(--dm-mono), monospace;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -12,16 +15,15 @@
 
 :root {
   color-scheme: light;
-  --cyan: #00ffff;
-  --accent: #ff006e;
-  --night: #0a0014;
-  --bg: light-dark(#f5f6ff, var(--night));
-  --text: light-dark(var(--night), #faf6ff);
-  --signal: light-dark(#006375, var(--cyan));
-  --accent-text: light-dark(#ad0049, #ff639e);
-  --muted: light-dark(#49435e, #c2b9d5);
-  --surface: light-dark(#e9eafa, #170c25);
-  --rule: color-mix(in srgb, var(--signal) 28%, transparent);
+  --bg: light-dark(#F1E9EB, var(--ink));
+  --surface: light-dark(#FAF5F6, #20151B);
+  --border: light-dark(#D9CBD0, #372732);
+  --text: light-dark(#20151B, #CEBEC2);
+  --muted: light-dark(#735462, #927683);
+  --accent: #E63946;
+  --accent-text: light-dark(#B3202F, var(--accent));
+  --rose: light-dark(#735462, #B29BA5);
+  --ink: #0B080A;
   --gutter: max(6%, (100% - 76rem) / 2);
   --header: 6rem;
   --sun: none;
@@ -49,22 +51,21 @@
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   line-height: 1.65;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    transparent 0 3px,
-    light-dark(#0a00140a, #00ffff09) 3px 4px
-  );
+label,
+small,
+article span,
+code {
+  font-family: var(--font-mono);
+}
+input,
+textarea {
+  font-family: var(--font-sans);
 }
 :focus-visible {
-  outline: 3px solid var(--signal);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 section:focus-visible {
@@ -73,7 +74,7 @@ section:focus-visible {
 .wrap {
   margin-inline: var(--gutter);
   height: var(--header);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 nav {
   display: flex;
@@ -83,17 +84,17 @@ nav {
 nav a {
   padding-block: 0.6rem;
 }
-header button,
-p a {
-  color: var(--signal);
+header button {
+  color: var(--accent);
 }
 p a {
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
 a:hover,
 header button:hover {
-  color: var(--accent-text);
+  color: var(--rose);
 }
 section {
   padding: clamp(4rem, 9vw, 8rem) var(--gutter);
@@ -101,7 +102,7 @@ section {
 main > section {
   margin-inline: var(--gutter);
   padding-inline: 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border);
 }
 #hero,
 #about {
@@ -115,33 +116,31 @@ main > section {
 #about {
   min-height: 100svh;
 }
-h1,
-h2 {
-  font-family: var(--bitcount), system-ui;
-  font-optical-sizing: auto;
-  font-weight: 310;
+@font-face {
+  font-family: "Permanent Marker";
+  src: url("./permanent-marker.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
-  font-variation-settings:
-    "slnt" 0,
-    "CRSV" 0.5,
-    "ELSH" 0,
-    "ELXP" 0;
+  font-display: swap;
+}
+.display-heading {
+  font-family: "Permanent Marker", system-ui;
+  font-weight: 400;
+  font-style: normal;
   line-height: 0.94;
-  color: var(--signal);
-  text-shadow: 0 0 20px color-mix(in srgb, var(--cyan) 32%, transparent);
+  color: var(--text);
 }
 h1 {
-  font-size: min(19vw, 21svh, 12.5rem);
+  font-size: max(40px, min(19vw, 21svh, 12.5rem));
   margin-bottom: clamp(2rem, 5vh, 4rem);
 }
 h1 span {
   display: block;
   padding-left: 0.6em;
-  color: light-dark(var(--accent-text), var(--accent));
-  text-shadow: 0 0 20px #ff006e66;
+  color: var(--accent);
 }
 h2 {
-  font-size: min(14.4vw, 6rem);
+  font-size: max(40px, min(14.4vw, 6rem));
   margin-bottom: clamp(2rem, 5vw, 4rem);
 }
 h3 {
@@ -183,8 +182,8 @@ p {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 1px;
-  background: var(--rule);
-  border: 1px solid var(--rule);
+  background: var(--border);
+  border: 1px solid var(--border);
 }
 #skills li {
   display: grid;
@@ -195,7 +194,7 @@ p {
   background: var(--bg);
 }
 #skills svg {
-  color: var(--signal);
+  color: var(--accent);
 }
 small,
 article span {
@@ -211,7 +210,7 @@ article:nth-of-type(even) {
 }
 article img {
   width: 50%;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
 }
 article > div {
   flex: 1;
@@ -231,7 +230,7 @@ article h3 a {
   grid-template-rows: auto 1fr;
 }
 #contact h2 {
-  font-size: min(14.4vw, 8vw, 6rem);
+  font-size: max(40px, min(14.4vw, 8vw, 6rem));
   margin: 0;
 }
 form {
@@ -255,12 +254,15 @@ textarea {
 }
 form button {
   justify-self: start;
-  background: var(--cyan);
-  color: var(--night);
+  background: var(--accent);
+  color: var(--ink);
   padding: 0.8rem 2rem;
   cursor: not-allowed;
 }
-.punch-fist {
+.punch-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: none;
 }
 .punch-enabled .punch-stage {
@@ -278,22 +280,15 @@ form button {
 }
 .punch-enabled #hero {
   position: relative;
-  z-index: 1;
-  background: var(--bg);
 }
-.punch-enabled .punch-fist {
-  display: block;
-  position: absolute;
-  z-index: 2;
-  left: 100%;
-  aspect-ratio: 1;
-  pointer-events: none;
-  border: 2px solid var(--accent);
-  box-shadow: 0 0 20px #ff006e55;
+@media (prefers-reduced-motion: no-preference) {
+  .punch-enabled .punch-slider:not([hidden]) {
+    display: block;
+  }
 }
 @media (max-width: 767px) {
   h1 {
-    font-size: min(24vw, 21svh);
+    font-size: max(40px, min(24vw, 21svh));
   }
   nav {
     display: grid;
@@ -322,7 +317,7 @@ form button {
     display: block;
   }
   #contact h2 {
-    font-size: 14.4vw;
+    font-size: max(40px, 14.4vw);
     margin-bottom: 2rem;
   }
 }

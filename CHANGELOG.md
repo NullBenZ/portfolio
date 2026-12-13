@@ -68,3 +68,53 @@ Changed `app/layout.tsx` to serve `app/bitcount-grid-double.woff2` locally throu
 Updated `app/hero-punch.tsx` and `app/globals.css` to use a full-width clipped stage, align the labeled fist to the name, and allow room for its entry. Retained the single reversible impact, direct navigation, focus handling and unpinned reduced-motion crossfade. Added mobile frame sampling during the pin. Sustained slow frames switch the remaining scrub to opacity while preserving scroll progress.
 
 **Checks.** Lint, TypeScript and the Webpack build passed. Temporary jsdom tests with GSAP passed for simulated desktop, mobile, reduced motion and forced 33ms frames. Checked initial About hash, jumps from below, keyboard focus, reversal, impact, shake and cleanup. Actual device performance, visual timing, browser hash restoration and overflow remain unverified. No later milestones were added.
+
+## 2026-12-12 — 10 · Section 3 restyle
+
+Applied the eight tokens from the supplied v2 spec in `app/globals.css`. The workspace had no separate SPEC.md. Removed the cyan and magenta styling, glow shadows and scanline overlay. Restored Hanken Grotesk through `app/layout.tsx` for UI and body, kept DM Mono for labels and code, and limited the weight-310 Bitcount preset to the hero name and large headings. No layout rules, page content, toggle logic or punch code changed.
+
+**Checks.** Lint, TypeScript and the Webpack production build passed. Rendered the local font at 86px and 151px in both palettes. The dots stayed separate. The surname looked lighter on the light background but remained legible. Crimson against the background measured 4.78:1 dark and 3.49:1 light. Light-mode accent text measured 5.56:1. These were isolated font and contrast checks. Full browser rendering and interaction testing were not performed.
+
+## 2026-12-12 — 11 · Shared display headings
+
+Applied one `.display-heading` class to the hero name and five section headings in `app/page.tsx`. In `app/globals.css`, kept the 310 preset and axes, set a 40px floor and registered the existing self-hosted variable font under its exact family name with swap. Removed the duplicate display font registration from `app/layout.tsx`. Hanken and DM Mono remain unchanged.
+
+**Checks.** Lint, type-check and the Webpack production build passed. Rendered isolated font samples in both palettes at 360px. All five headings fit at 51.84px. Experience measured 311.04px within 316.8px. Live browser layout was not verified.
+
+## 2026-12-12 — 12 · Permanent Marker
+
+Replaced Bitcount in the shared hero and section heading style in `app/globals.css` with Permanent Marker Regular (400), matching the supplied specimen. Added the cached Latin font as `app/permanent-marker.woff2` and its license as `app/permanent-marker-LICENSE.txt`. Preserved swap loading, the 40px minimum, spacing, colors and other typography. The old font file remains unused.
+
+**Checks.** Lint, type-check and the Webpack production build passed. Isolated 360px font samples in light and dark showed all five headings and both name lines fitting. Live browser rendering remains unverified.
+
+## 2026-12-12 — 13 · Milestone 2b, isolated fist preview
+
+- Added `app/dev/fist/art.tsx` with a 32×24 indexed hand grid, separate forearm, four speed lines and three impact silhouettes rendered in crisp SVG with the five requested colors.
+- Added `app/dev/fist/Fist.tsx` with whole-number sprite sizing and an exported paused GSAP timeline for wind-up, extension, one-frame impact squash and recovery. Reduced motion shows the resting pose.
+- Added `app/dev/fist/page.tsx` and `app/dev/fist/preview.tsx` for a development-only loop with Replay, speed and light-background controls. The home page and punch placeholder are unchanged.
+
+**Checks.** Lint, TypeScript and the Webpack production build passed. Production metadata for /dev/fist reports HTTP 404. Inspected the enlarged hand grid. Temporary jsdom tests with GSAP checked the wrist connection and effect timing forward and backward at simulated widths of 360, 768 and 1440px, plus controls and reduced motion. Live browser playback, device frame rate and actual HTTP requests remain unverified.
+
+## 2026-12-13 — 14 · Portfolio specification
+
+Saved the supplied v2 build plan as requested in the missing root `SPEC.md`. Checked all eleven section headings. No application changes or outstanding documentation checks.
+
+## 2026-12-13 — 15 · Supplied fist artwork
+
+The requested public sprite was missing. Extracted `public/sprites/fist.png` from opaque Image 1 by masking the connected background outside the outline and cropping the frame. Saved its last eight columns as `public/sprites/arm.png` for seamless repetition. Inspected the silhouette against red. ImageMagick compared the masked source crop with the saved PNG and found zero differing pixels. The supplied raster is 1127×433 after cropping, larger than the spec's native sprite guideline. Preserved it at source resolution for fidelity.
+
+## 2026-12-13 — 16 · Milestone 2c, Hero to About
+
+Replaced the placeholder in `app/hero-punch.tsx` and `app/globals.css` with shared artwork and animation in `app/punch.tsx`. The reversible 64/15/21 scrub overlays the exit on the final 11% to preserve the pin length. The sprite tilts up-right as the rotation tween settles. Added the repeating arm, plum dim, 24 wedges, six smoke puffs, twin arcs, gradient and two ghosts. Mobile uses 12 wedges, three puffs and no visible ghosts. Kept the existing shake, knockback, reveal, navigation and fallbacks. Rounded SVG angles to fix a browser hydration warning and lengthened line visibility after inspecting the impact.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed via local binaries after pnpm hit a read-only store lock. Headless Chromium verified desktop and mobile impact frames, reversal, left knockback, shake, About click and hash reload, forced slow-frame fallback and reduced motion with no pin or overlay. Physical-device frame rates, manual scrolling and other browsers remain unchecked.
+
+## 2026-12-13 — 17 · Milestone 2c preview
+
+Replaced the standalone preview animation in `app/dev/fist/Fist.tsx`, removed the superseded `app/dev/fist/art.tsx` and sized the stage in `app/dev/fist/preview.tsx`. The development page plays the same punch as the home page. Headless Chromium exercised Replay, 0.5× speed and the light toggle. Inspected a captured impact frame. The same lint, type and production checks passed. Chromium logged graphics buffer errors at shutdown. Hardware smoothness remains unverified.
+
+## 2026-12-13 — 18 · Sideways Hero to About push
+
+Updated `app/punch.tsx`, `app/hero-punch.tsx`, `app/globals.css` and `app/dev/fist/Fist.tsx` to replace the full-screen punch with the requested horizontal slide. The fist meets the right edge of the name at 24% and moves left in sync with Hero and About. Removed the dim layer, confined the burst to the hand and faded the trailing forearm so the incoming copy stays clear. The original sprite files remain unchanged. The isolated preview shares the new sideways motion.
+
+**Checks.** ESLint, TypeScript and the Webpack production build passed. Inspected headless Chromium captures of the slide at 1280px and 390px and the isolated preview. Confirmed About hash refresh, reduced motion without a pin and mobile fallback under forced slow frames. Physical-device smoothness remains unverified.
