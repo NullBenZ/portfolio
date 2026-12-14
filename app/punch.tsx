@@ -88,7 +88,7 @@ function Sprite() {
   );
 }
 
-function Lines({ count }: { count: number }) {
+export function Lines({ count }: { count: number }) {
   return (
     <svg
       className="absolute inset-0 size-full"
@@ -141,10 +141,61 @@ function Smoke({ count }: { count: number }) {
   );
 }
 
+export function Dim() {
+  return <div aria-hidden="true" className="punch-dim pointer-events-none" />;
+}
+
+export function Shockwave({ size }: { size: number }) {
+  return (
+    <svg
+      className="absolute"
+      style={{
+        width: size + "em",
+        height: size + "em",
+        left: -size / 2 + "em",
+        top: -size / 2 + "em",
+      }}
+      viewBox="-50 -50 100 100"
+      fill={RING.color}
+    >
+      <path d="M-21 -30 Q -7 -53 9 -32 L17 -37 L11 -30 Q24 -15 20 8 Q19 -18 6 -29 Q-9 -43 -21 -30" />
+      <path d="M20 -6 Q26 20 10 34 L12 39 L7 35 Q-5 44 -19 33 Q-5 39 6 31 Q19 19 20 -6" />
+    </svg>
+  );
+}
+
+export function animateDim(
+  tl: gsap.core.Timeline,
+  dim: Element,
+  rise: number,
+  release: number,
+  fade: number,
+) {
+  tl.fromTo(
+    dim,
+    { opacity: 0 },
+    { opacity: 0.85, duration: rise, ease: "none" },
+    0,
+  ).to(dim, { opacity: 0, duration: fade }, release);
+}
+
+export function shake(
+  tl: gsap.core.Timeline,
+  layers: Element[],
+  at: number,
+  pixels: number,
+) {
+  tl.to(layers, { y: pixels, duration: 0.018, ease: "none" }, at).to(
+    layers,
+    { y: 0, duration: 0.032, ease: "power1.out" },
+    at + 0.018,
+  );
+}
+
 export function Punch() {
   return (
     <>
-      <div aria-hidden="true" className="punch-dim pointer-events-none" />
+      <Dim />
       <div
         className="punch-slider absolute pointer-events-none"
         aria-hidden="true"
@@ -190,20 +241,7 @@ export function Punch() {
           className="punch-ring absolute"
           style={{ left: SPRITE.wrist + "em" }}
         >
-          <svg
-            className="absolute"
-            style={{
-              width: RING.size + "em",
-              height: RING.size + "em",
-              left: -RING.size / 2 + "em",
-              top: -RING.size / 2 + "em",
-            }}
-            viewBox="-50 -50 100 100"
-            fill={RING.color}
-          >
-            <path d="M-21 -30 Q -7 -53 9 -32 L17 -37 L11 -30 Q24 -15 20 8 Q19 -18 6 -29 Q-9 -43 -21 -30" />
-            <path d="M20 -6 Q26 20 10 34 L12 39 L7 35 Q-5 44 -19 33 Q-5 39 6 31 Q19 19 20 -6" />
-          </svg>
+          <Shockwave size={RING.size} />
         </div>
       </div>
     </>
@@ -237,12 +275,7 @@ export function animatePunch(
 
   const distance = () => stage.clientWidth;
   const dim = stage.querySelector(".punch-dim")!;
-  tl.fromTo(
-    dim,
-    { opacity: 0 },
-    { opacity: 0.85, duration: IMPACT * 0.85, ease: "none" },
-    0,
-  ).to(dim, { opacity: 0, duration: 0.2 }, IMPACT + SMOKE.rise);
+  animateDim(tl, dim, IMPACT * 0.85, IMPACT + SMOKE.rise, 0.2);
   const push = { duration: 1 - IMPACT, ease: PUSH_EASE };
   tl.fromTo(
     root,

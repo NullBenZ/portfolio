@@ -5,7 +5,8 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { Punch, animatePunch, IMPACT } from "./punch";
+import { CollisionEffects, setupCollision } from "./collision";
+import { Punch, animatePunch, IMPACT, shake } from "./punch";
 
 const SCROLL_LENGTH_VH = 100;
 const MOBILE_LENGTH_VH = 55;
@@ -24,6 +25,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
       const stage = root.querySelector<HTMLElement>(".punch-stage")!;
       const hero = stage.querySelector<HTMLElement>("#hero")!;
       const about = stage.querySelector<HTMLElement>("#about")!;
+      const skills = stage.querySelector<HTMLElement>("#skills")!;
       const fist = stage.querySelector<HTMLElement>(".punch-slider")!;
       const media = gsap.matchMedia();
       let initialLoad = true;
@@ -58,6 +60,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               scrollTrigger: {
                 trigger: root,
                 pin: stage,
+                toggleClass: { targets: root, className: "punch-pinned" },
                 start: "top top",
                 end: () =>
                   "+=" +
@@ -121,23 +124,16 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
               sampleFrames = sample;
               if (pin?.isActive) gsap.ticker.add(sample);
             } else {
-              timeline
-                .to(
-                  [hero, about],
-                  { y: SHAKE_PX, duration: 0.018, ease: "none" },
-                  IMPACT,
-                )
-                .to(
-                  [hero, about],
-                  { y: 0, duration: 0.032, ease: "power1.out" },
-                  IMPACT + 0.018,
-                );
+              shake(timeline, [hero, about], IMPACT, SHAKE_PX);
             }
           }
+          const collision = setupCollision(root, pin, mobile);
 
           function land(target: Element) {
             if (hero.contains(target)) window.scrollTo(0, 0);
             else if (about.contains(target) && pin) window.scrollTo(0, pin.end);
+            else if (skills.contains(target) && collision)
+              window.scrollTo(0, collision.pin.end);
             else target.scrollIntoView();
             ScrollTrigger.update();
           }
@@ -148,7 +144,16 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
           function focus(event: FocusEvent) {
             const target = event.target;
             if (!(target instanceof Element)) return;
-            if (about.contains(target) && (!pin || pin.progress < 1))
+            if (
+              skills.contains(target) &&
+              collision &&
+              collision.pin.progress < 1
+            )
+              land(skills);
+            if (
+              about.contains(target) &&
+              (!pin || pin.progress < 1 || collision?.pin.progress)
+            )
               land(about);
             if (hero.contains(target) && (pin?.progress ?? 1) > 0) land(hero);
           }
@@ -165,11 +170,16 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
             const link =
               event.target instanceof Element &&
               event.target.closest<HTMLAnchorElement>(
-                'a[href="#hero"],a[href="#about"]',
+                'a[href="#hero"],a[href="#about"],a[href="#skills"]',
               );
             if (!link) return;
             event.preventDefault();
-            const target = link.hash === "#hero" ? hero : about;
+            const target =
+              link.hash === "#hero"
+                ? hero
+                : link.hash === "#about"
+                  ? about
+                  : skills;
             if (location.hash !== link.hash)
               history.pushState(null, "", link.hash);
             land(target);
@@ -190,8 +200,9 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
             root.removeEventListener("focusin", focus);
             window.removeEventListener("hashchange", followHash);
             window.removeEventListener("pageshow", followHash);
+            collision?.cleanup();
             fist.hidden = false;
-            root.classList.remove("punch-enabled");
+            root.classList.remove("punch-enabled", "punch-pinned");
             if (sampleFrames) gsap.ticker.remove(sampleFrames);
             for (const layer of [hero, about, fist])
               layer.style.willChange = "";
@@ -208,6 +219,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
       <div className="punch-stage">
         {children}
         <Punch />
+        <CollisionEffects />
       </div>
     </div>
   );

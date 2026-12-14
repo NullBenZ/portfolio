@@ -99,7 +99,8 @@ header button:hover {
 section {
   padding: clamp(4rem, 9vw, 8rem) var(--gutter);
 }
-main > section {
+main > section,
+#skills {
   margin-inline: var(--gutter);
   padding-inline: 0;
   border-top: 1px solid var(--border);
@@ -271,6 +272,11 @@ form button {
   background: #0b080a;
   opacity: 0;
 }
+/* Keep the viewport as the fixed stage's containing block during the punch.
+   The outer pin otherwise leaves an inline translate(0) on its parent. */
+.punch-pinned {
+  transform: none !important;
+}
 .punch-enabled .punch-stage {
   position: relative;
   overflow: clip;
@@ -281,14 +287,23 @@ form button {
   align-content: start;
 }
 .punch-enabled #hero,
-.punch-enabled #about {
+.punch-enabled .about-layer,
+.punch-enabled #skills {
   grid-area: 1/1;
   align-self: start;
+}
+.punch-enabled #skills {
+  z-index: -1;
+  opacity: 0;
+}
+.collision-effects {
+  display: none;
 }
 .punch-enabled #hero {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .punch-enabled .collision-effects,
   .punch-enabled .punch-dim,
   .punch-enabled .punch-slider:not([hidden]) {
     display: block;

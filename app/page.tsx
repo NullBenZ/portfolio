@@ -106,38 +106,40 @@ export default function Home() {
             </p>
             <Socials />
           </section>
-          <section tabIndex={-1} id="about">
-            <h2 className="display-heading">About</h2>
-            <p>
-              I wanted to understand how things break, so I could learn how to
-              fix them and make them even better.
-            </p>
-            <p>
-              That curiosity brought me to cybersecurity. I also like drawing,
-              anime and music.
-            </p>
+          <div className="about-layer">
+            <section tabIndex={-1} id="about">
+              <h2 className="display-heading">About</h2>
+              <p>
+                I wanted to understand how things break, so I could learn how to
+                fix them and make them even better.
+              </p>
+              <p>
+                That curiosity brought me to cybersecurity. I also like drawing,
+                anime and music.
+              </p>
+            </section>
+          </div>
+          <section id="skills" tabIndex={-1}>
+            <h2 className="display-heading">Skills</h2>
+            <ul>
+              {skills.map((icon) => {
+                const name =
+                  icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
+                return (
+                  <li key={name}>
+                    {icon ? (
+                      <Icon icon={icon} size={34} />
+                    ) : (
+                      <Network size={34} />
+                    )}
+                    <span>{name}</span>
+                    {icon === siRust && <small>learning</small>}
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         </HeroPunch>
-        <section id="skills">
-          <h2 className="display-heading">Skills</h2>
-          <ul>
-            {skills.map((icon) => {
-              const name =
-                icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
-              return (
-                <li key={name}>
-                  {icon ? (
-                    <Icon icon={icon} size={34} />
-                  ) : (
-                    <Network size={34} />
-                  )}
-                  <span>{name}</span>
-                  {icon === siRust && <small>learning</small>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
         <section id="projects">
           <h2 className="display-heading">Projects</h2>
           <article>
