@@ -218,3 +218,9 @@ The named layered SVG was absent. Copied the attachment byte for byte to `public
 Changed `app/rift.tsx` to remove the oval around the creature. The hands now separate jagged silver lines that trace the crown, sides and mask tip, with crimson branches attached to the tear on desktop. The Hollow begins rising between the lines during the pull. The same irregular contour confines the rise and expands to black only during the dive. Preserved the landing cue, reveal and supplied PNG.
 
 **Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Inspected production Chromium captures at 1280×800 and 390×800 for the tear, rise and dive. The desktop blackout frame was fully black across the page, and the narrow capture was near black. Both landed within one pixel of Projects. Reduced motion bypassed the scene. Physical devices and other engines remain unchecked.
+
+## 2026-12-14 — 36 · Hands open the tear before the Hollow emerges
+
+Adjusted `app/rift.tsx` to address the flat sliding appearance. Both hands hook around the seam and pull in sync with the irregular edges. Black fills the tear as it opens so the Skills grid no longer shows through. Once the hands finish pulling, the crown rises inside the opening and the mask leans forward past the rim behind the fingers. Kept the existing PNG, overall timing, dive and scroll controller.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Checked the grip, pull and emergence in headless production Chromium at 1280×800 and 390×800. Both landed within one pixel of Projects and reduced motion bypassed the scene. The depth effect uses layered cutouts of the supplied flat image. Physical touch, device performance and other browsers remain unverified.

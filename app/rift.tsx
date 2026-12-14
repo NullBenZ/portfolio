@@ -31,9 +31,13 @@ const BRANCH_GAP = 0.01;
 const POKE = 0.4;
 const GRIP = 0.7;
 const OPEN = 0.8;
-const OPENED = 1.3;
-const RISE = 1.02;
-const MASK_DELAY = 0.09;
+const LEFT_POKE = 0.58;
+const BRACE = 0.74;
+const OPENED = 1.24;
+const MASK_ADVANCE = 1.33;
+const LEAN = 1.68;
+const PULL_EASE = "power2.inOut";
+const FOREHEAD = "259 255";
 const EYE_PULSE = 1.58;
 const DIVE = 1.8;
 const ORIGINAL_SECONDS = 1.8;
@@ -116,6 +120,7 @@ function Creature() {
       <g className="rift-edges" fill="none" strokeLinejoin="bevel">
         <path
           d={TEAR}
+          fill={BLACK}
           stroke={SILVER}
           strokeWidth={RIM_PX}
           vectorEffect="non-scaling-stroke"
@@ -128,18 +133,19 @@ function Creature() {
           d="M218 129 201 109 202 117 160 74 M183 98 178 78 M179 222 147 202 151 213 109 186 M164 263 127 289 132 279 86 301 M127 289 107 315 M198 407 163 420 167 411 128 441 M341 132 376 106 374 118 412 82 M376 106 383 84 M377 215 411 193 405 206 454 175 M411 193 439 192 M381 304 417 322 411 312 457 340 M303 422 337 443 333 433 365 467"
         />
       </g>
-      <g className="rift-emergence" clipPath="url(#hollow-opening)">
+      <g clipPath="url(#hollow-opening)">
         <g className="rift-body">
           <use href="#hollow-art" clipPath="url(#hollow-body)" />
         </g>
-        <g className="rift-mask">
-          <use href="#hollow-art" clipPath="url(#hollow-mask)" />
-          <use
-            className="rift-eyes"
-            href="#hollow-art"
-            clipPath="url(#hollow-eyes)"
-          />
-        </g>
+      </g>
+      {/* The face passes in front of the torn edge, behind the gripping hands. */}
+      <g className="rift-mask">
+        <use href="#hollow-art" clipPath="url(#hollow-mask)" />
+        <use
+          className="rift-eyes"
+          href="#hollow-art"
+          clipPath="url(#hollow-eyes)"
+        />
       </g>
       {(["left", "right"] as const).map((side) => (
         <g key={side} className={`rift-hand-${side}`}>
@@ -267,13 +273,7 @@ export function animateRift(
     )
     .to(
       get("edges"),
-      { scaleX: 1, duration: OPENED - OPEN, ease: "power2.out" },
-      OPEN,
-    )
-    .fromTo(
-      get("emergence"),
-      { scaleX: SLIT_WIDTH, svgOrigin: TEAR_ORIGIN },
-      { scaleX: 1, duration: OPENED - OPEN, ease: "power2.out" },
+      { scaleX: 1, duration: OPENED - OPEN, ease: PULL_EASE },
       OPEN,
     )
     .fromTo(
@@ -284,50 +284,84 @@ export function animateRift(
     )
     .set(creature, { scale }, 0);
 
-  // Each palm stays behind a fixed edge while the tips cross it. Move
-  // the edge and hand together when the two sides of the tear separate.
+  // Hook the fingers around the seam, then pull both wrists with the edges.
   for (const side of ["right", "left"] as const) {
     const right = side === "right";
-    const start = right ? POKE : GRIP;
-    const grip = right ? GRIP : OPEN;
+    const start = right ? POKE : LEFT_POKE;
+    const grip = right ? GRIP : BRACE;
     const direction = right ? 1 : -1;
+    const fingers = get("fingers-" + side);
     tl.fromTo(
-      get("fingers-" + side),
-      { x: -direction * 105 },
+      fingers,
+      { x: -direction * 105, svgOrigin: right ? "305 410" : "219 175" },
       { x: 0, duration: grip - start, ease: "sine.out" },
       start,
-    ).fromTo(
-      get("hand-" + side),
-      { x: right ? -46 : 40, y: right ? -93 : 70 },
-      {
-        x: right ? 18 : -16,
-        y: right ? -46 : 32,
-        duration: OPENED - OPEN,
-        ease: "power2.out",
-      },
-      OPEN,
-    );
+    )
+      .to(
+        fingers,
+        {
+          scaleX: 0.72,
+          rotation: -direction * 9,
+          duration: OPEN - grip,
+          ease: "sine.inOut",
+        },
+        grip,
+      )
+      .to(
+        fingers,
+        {
+          scaleX: 1,
+          rotation: 0,
+          duration: OPENED - OPEN,
+          ease: PULL_EASE,
+        },
+        OPEN,
+      )
+      .fromTo(
+        get("hand-" + side),
+        { x: right ? -46 : 40, y: right ? -93 : 70 },
+        {
+          x: right ? 18 : -16,
+          y: right ? -46 : 32,
+          duration: OPENED - OPEN,
+          ease: PULL_EASE,
+        },
+        OPEN,
+      );
   }
-  tl.to(
-    get("fingers-right"),
-    { scaleX: 0.88, svgOrigin: "305 410", duration: OPEN - GRIP },
-    GRIP,
-  ).to(get("fingers-right"), { scaleX: 1, duration: OPENED - OPEN }, OPEN);
-  for (const part of ["body", "mask"]) {
-    const start = part === "body" ? RISE : RISE + MASK_DELAY;
-    tl.fromTo(
-      get(part),
-      { y: 112, scale: 0.9, svgOrigin: TEAR_ORIGIN, opacity: 0 },
+
+  // Keep the crown inside the opening. Pivot the mask at the forehead
+  // so the nose travels farther toward the viewer than the head.
+  tl.fromTo(
+    get("body"),
+    { svgOrigin: FOREHEAD, scale: 0.9, y: 14, opacity: 0 },
+    {
+      scale: 1,
+      y: -18,
+      opacity: 1,
+      duration: LEAN - OPENED,
+      ease: "power2.out",
+    },
+    OPENED,
+  )
+    .fromTo(
+      get("mask"),
+      { svgOrigin: FOREHEAD, scaleX: 0.84, scaleY: 0.62, y: -8, opacity: 0 },
       {
+        scaleX: 1.12,
+        scaleY: 1.15,
         y: -18,
-        scale: 1,
         opacity: 1,
-        duration: DIVE - start,
-        ease: "power2.out",
+        duration: LEAN - MASK_ADVANCE,
+        ease: "sine.inOut",
       },
-      start,
+      MASK_ADVANCE,
+    )
+    .to(
+      get("mask"),
+      { scaleX: 1.08, scaleY: 1.1, duration: DIVE - LEAN, ease: "sine.out" },
+      LEAN,
     );
-  }
   tl.fromTo(
     get("eyes"),
     { opacity: 0.45 },
