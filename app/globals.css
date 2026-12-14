@@ -259,15 +259,22 @@ form button {
   padding: 0.8rem 2rem;
   cursor: not-allowed;
 }
+.punch-dim,
 .punch-slider {
   position: absolute;
   top: 0;
   left: 0;
   display: none;
 }
+.punch-dim {
+  inset: 0 -1px;
+  background: #0b080a;
+  opacity: 0;
+}
 .punch-enabled .punch-stage {
   position: relative;
   overflow: clip;
+  contain: paint;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -282,6 +289,7 @@ form button {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .punch-enabled .punch-dim,
   .punch-enabled .punch-slider:not([hidden]) {
     display: block;
   }

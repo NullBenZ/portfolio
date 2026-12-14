@@ -7,7 +7,15 @@ const PUSH_EASE = (t: number) => t * (1.5 - 0.5 * t * t);
 const HAND_SIZE = "min(12vw, 18vh)";
 const MOBILE_SIZE = "min(20vw, 13vh)";
 const PIXEL_STEPS = 25;
-const ARM_LENGTH = 2.35;
+const IMPACT_SCALE = 1.9;
+const MAX_ROTATION_DEG = 0;
+const START_OFFSET_EM = 1;
+const VERTICAL_POSITION = 0.5;
+const FIST_STRETCH_X = 1.25;
+const FIST_SQUASH_X = 0.95;
+const SQUASH_BEAT = 0.018;
+const ARM_WIDTH = "150vw";
+const RETRACT_END = 0.65;
 const CONTACT_GAP = 0.06;
 const PREVIEW_CONTACT = 0.58;
 const SILVER = "#CEBEC2";
@@ -34,7 +42,7 @@ const SMOKE = {
   radiusX: 49,
   radiusY: 48,
   spread: 2.72,
-  stroke: 1.2,
+  stroke: 2.5,
   outline: "#372732",
   burst: 1.18,
   opacity: 1,
@@ -50,36 +58,33 @@ const RING = {
   rise: 0.055,
   fade: 0.18,
 };
-const TRAIL = {
-  ghosts: 2,
-  offset: 0.16,
-  opacity: 0.22,
-  start: 0.1,
-  rise: 0.13,
-  streak: 0.7,
-  drop: 0.12,
-  fade: 0.41,
-  streakBox: { left: "0.2em", top: "-0.41em", width: "3em", height: "1.2em" },
-};
-
 // One em is the height of the hand. The cropped source is 1127 × 433.
 const SPRITE = { width: 1127 / 433, x: 0, y: -0.5, wrist: 1.02 };
 
-function Sprite({ ghost = false }) {
+function Sprite() {
   return (
     <div
-      className={ghost ? "punch-ghost" : undefined}
+      className="punch-sprite absolute"
       style={{
-        position: "absolute",
+        transformOrigin: "left center",
         left: SPRITE.x + "em",
         top: SPRITE.y + "em",
         width: SPRITE.width + "em",
         height: "1em",
         imageRendering: "pixelated",
-        maskImage: `linear-gradient(to right, black 1.25em, transparent ${ARM_LENGTH}em)`,
         background: "url(/sprites/fist.png) center / 100% 100% no-repeat",
       }}
-    />
+    >
+      {/* Overlap the last column to avoid a seam at fractional zoom. */}
+      <div
+        className="absolute h-full"
+        style={{
+          left: "calc(100% - 1px)",
+          width: ARM_WIDTH,
+          background: "url(/sprites/arm.png) left / auto 100% repeat-x",
+        }}
+      />
+    </div>
   );
 }
 
@@ -126,6 +131,8 @@ function Smoke({ count }: { count: number }) {
               fill={SMOKE.fill}
               stroke={SMOKE.outline}
               strokeWidth={SMOKE.stroke}
+              vectorEffect="non-scaling-stroke"
+              transform="scale(1.16)"
             />
           </g>
         );
@@ -136,65 +143,70 @@ function Smoke({ count }: { count: number }) {
 
 export function Punch() {
   return (
-    <div
-      className="punch-slider absolute pointer-events-none"
-      aria-hidden="true"
-      style={{
-        fontSize: `round(nearest, var(--hand-size, ${HAND_SIZE}), ${PIXEL_STEPS}px)`,
-      }}
-    >
+    <>
+      <div aria-hidden="true" className="punch-dim pointer-events-none" />
       <div
-        className="punch-rays absolute"
-        style={{ width: "2em", height: "2em", left: "-0.5em", top: "-1em" }}
-      >
-        <div className="hidden md:block">
-          <Lines count={LINES.count} />
-        </div>
-        <div className="md:hidden">
-          <Lines count={LINES.mobile} />
-        </div>
-      </div>
-      <div className="punch-cloud absolute" style={{ left: "0.5em" }}>
-        <div className="hidden md:block">
-          <Smoke count={SMOKE.count} />
-        </div>
-        <div className="md:hidden">
-          <Smoke count={SMOKE.mobile} />
-        </div>
-      </div>
-      <div
-        className="punch-streak absolute"
+        className="punch-slider absolute pointer-events-none"
+        aria-hidden="true"
         style={{
-          ...TRAIL.streakBox,
-          background: `radial-gradient(ellipse at left center, ${SILVER}, transparent 72%)`,
+          transformOrigin: "0 0",
+          fontSize: `round(nearest, var(--hand-size, ${HAND_SIZE}), ${PIXEL_STEPS}px)`,
         }}
-      />
-      <div className="hidden md:block">
-        {Array.from({ length: TRAIL.ghosts }, (_, i) => (
-          <Sprite key={i} ghost />
-        ))}
-      </div>
-      <Sprite />
-      <div
-        className="punch-ring absolute"
-        style={{ left: SPRITE.wrist + "em" }}
       >
-        <svg
-          className="absolute"
-          style={{
-            width: RING.size + "em",
-            height: RING.size + "em",
-            left: -RING.size / 2 + "em",
-            top: -RING.size / 2 + "em",
-          }}
-          viewBox="-50 -50 100 100"
-          fill={RING.color}
+        <div
+          className="punch-rays absolute"
+          style={{ width: "2em", height: "2em", left: "-0.5em", top: "-1em" }}
         >
-          <path d="M-21 -30 Q -7 -53 9 -32 L17 -37 L11 -30 Q24 -15 20 8 Q19 -18 6 -29 Q-9 -43 -21 -30" />
-          <path d="M20 -6 Q26 20 10 34 L12 39 L7 35 Q-5 44 -19 33 Q-5 39 6 31 Q19 19 20 -6" />
+          <div className="hidden md:block">
+            <Lines count={LINES.count} />
+          </div>
+          <div className="md:hidden">
+            <Lines count={LINES.mobile} />
+          </div>
+        </div>
+        <div className="punch-cloud absolute" style={{ left: "0.5em" }}>
+          <div className="hidden md:block">
+            <Smoke count={SMOKE.count} />
+          </div>
+          <div className="md:hidden">
+            <Smoke count={SMOKE.mobile} />
+          </div>
+        </div>
+        <svg
+          className="punch-streak absolute"
+          style={{
+            left: "0.6em",
+            top: "-0.55em",
+            width: "2em",
+            height: "1.1em",
+          }}
+          viewBox="0 0 200 110"
+          fill={SILVER}
+        >
+          <path d="M0 4 L166 5 L0 7 Z M16 13 L120 14 L16 15 Z M0 105 L180 106 L0 108 Z M26 94 L108 95 L26 97 Z" />
         </svg>
+        <Sprite />
+        <div
+          className="punch-ring absolute"
+          style={{ left: SPRITE.wrist + "em" }}
+        >
+          <svg
+            className="absolute"
+            style={{
+              width: RING.size + "em",
+              height: RING.size + "em",
+              left: -RING.size / 2 + "em",
+              top: -RING.size / 2 + "em",
+            }}
+            viewBox="-50 -50 100 100"
+            fill={RING.color}
+          >
+            <path d="M-21 -30 Q -7 -53 9 -32 L17 -37 L11 -30 Q24 -15 20 8 Q19 -18 6 -29 Q-9 -43 -21 -30" />
+            <path d="M20 -6 Q26 20 10 34 L12 39 L7 35 Q-5 44 -19 33 Q-5 39 6 31 Q19 19 20 -6" />
+          </svg>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -212,21 +224,79 @@ export function animatePunch(
   const handSize = () => parseFloat(getComputedStyle(root).fontSize);
   const contact = () =>
     name
-      ? name.offsetLeft + name.offsetWidth + handSize() * CONTACT_GAP
+      ? Math.min(
+          name.offsetLeft + name.offsetWidth + handSize() * CONTACT_GAP,
+          stage.clientWidth - handSize() * IMPACT_SCALE,
+        )
       : stage.clientWidth * PREVIEW_CONTACT;
   const height = () =>
-    name ? name.offsetTop + name.offsetHeight / 2 : stage.clientHeight / 2;
+    name
+      ? name.offsetTop + name.offsetHeight * VERTICAL_POSITION
+      : stage.clientHeight * VERTICAL_POSITION;
+  const startX = () => stage.clientWidth + handSize() * START_OFFSET_EM;
 
-  // Keep the incoming copy beyond the forearm, even on narrow screens.
-  const distance = () =>
-    Math.max(stage.clientWidth, contact() + ARM_LENGTH * handSize());
+  const distance = () => stage.clientWidth;
+  const dim = stage.querySelector(".punch-dim")!;
+  tl.fromTo(
+    dim,
+    { opacity: 0 },
+    { opacity: 0.85, duration: IMPACT * 0.85, ease: "none" },
+    0,
+  ).to(dim, { opacity: 0, duration: 0.2 }, IMPACT + SMOKE.rise);
   const push = { duration: 1 - IMPACT, ease: PUSH_EASE };
   tl.fromTo(
     root,
-    { x: () => stage.clientWidth + handSize(), y: height },
-    { x: contact, duration: IMPACT, ease: ENTRY_EASE },
+    {
+      x: startX,
+      y: height,
+      rotation: MAX_ROTATION_DEG,
+      scale: 0.4,
+    },
+    {
+      x: contact,
+      scale: IMPACT_SCALE,
+      duration: IMPACT,
+      ease: ENTRY_EASE,
+    },
     0,
-  ).to(root, { x: () => contact() - distance(), ...push }, IMPACT);
+  );
+
+  // Follow the hero until the burst ends, then pull back along the same line.
+  const retractAt = IMPACT + LINES.rise + LINES.fade;
+  const pushFraction = (retractAt - IMPACT) / push.duration;
+  const travel = PUSH_EASE(pushFraction);
+  tl.to(
+    root,
+    {
+      x: () => contact() - distance() * travel,
+      duration: retractAt - IMPACT,
+      ease: (t: number) => PUSH_EASE(t * pushFraction) / travel,
+    },
+    IMPACT,
+  ).to(
+    root,
+    { x: startX, duration: RETRACT_END - retractAt, ease: "power2.inOut" },
+    retractAt,
+  );
+
+  // Stretch only the artwork so the burst stays round on the shared centerline.
+  const sprite = get("sprite");
+  tl.fromTo(
+    sprite,
+    { scaleX: FIST_STRETCH_X },
+    { scaleX: 1, duration: IMPACT, ease: "power2.in" },
+    0,
+  )
+    .to(
+      sprite,
+      { scaleX: FIST_SQUASH_X, duration: SQUASH_BEAT, ease: "power1.out" },
+      IMPACT,
+    )
+    .to(
+      sprite,
+      { scaleX: 1, duration: SQUASH_BEAT, ease: "power1.inOut" },
+      IMPACT + SQUASH_BEAT,
+    );
   if (panels) {
     tl.fromTo(
       panels.hero,
@@ -256,34 +326,10 @@ export function animatePunch(
       IMPACT + effect.rise,
     );
   }
-  function trail(node: Element, opacity: number, offset: number) {
-    tl.fromTo(
-      node,
-      {
-        opacity: 0,
-        x: () => handSize() * offset,
-        y: () => handSize() * offset * TRAIL.drop,
-      },
-      { opacity, duration: TRAIL.rise },
-      TRAIL.start,
-    ).to(
-      node,
-      {
-        x: 0,
-        y: 0,
-        opacity: 0,
-        duration: TRAIL.fade - TRAIL.start - TRAIL.rise,
-        ease: "power2.in",
-      },
-      TRAIL.start + TRAIL.rise,
-    );
-  }
-
-  trail(get("streak"), TRAIL.streak, 0);
-  if (!mobile)
-    root
-      .querySelectorAll(".punch-ghost")
-      .forEach((node, i) =>
-        trail(node, TRAIL.opacity / (i + 1), TRAIL.offset * (i + 1)),
-      );
+  tl.fromTo(
+    get("streak"),
+    { opacity: 0 },
+    { opacity: 0.7, duration: 0.13 },
+    IMPACT - 0.13,
+  ).to(get("streak"), { opacity: 0, duration: 0.17 }, IMPACT);
 }
