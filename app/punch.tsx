@@ -185,9 +185,9 @@ export function shake(
   at: number,
   pixels: number,
 ) {
-  tl.to(layers, { y: pixels, duration: 0.018, ease: "none" }, at).to(
+  tl.to(layers, { y: "+=" + pixels, duration: 0.018, ease: "none" }, at).to(
     layers,
-    { y: 0, duration: 0.032, ease: "power1.out" },
+    { y: "-=" + pixels, duration: 0.032, ease: "power1.out" },
     at + 0.018,
   );
 }
@@ -252,24 +252,28 @@ export function animatePunch(
   tl: gsap.core.Timeline,
   root: HTMLElement,
   mobile: boolean,
-  panels?: { hero: HTMLElement; about: HTMLElement },
+  hero?: HTMLElement,
 ) {
   const get = (name: string) =>
     root.querySelector<HTMLElement>(".punch-" + name)!;
   const stage = root.parentElement!;
-  const name = panels?.hero.querySelector("h1");
+  const name = hero?.querySelector("h1");
   root.style.setProperty("--hand-size", mobile ? MOBILE_SIZE : HAND_SIZE);
   const handSize = () => parseFloat(getComputedStyle(root).fontSize);
   const contact = () =>
     name
       ? Math.min(
-          name.offsetLeft + name.offsetWidth + handSize() * CONTACT_GAP,
+          name.getBoundingClientRect().right + handSize() * CONTACT_GAP,
           stage.clientWidth - handSize() * IMPACT_SCALE,
         )
       : stage.clientWidth * PREVIEW_CONTACT;
   const height = () =>
     name
-      ? name.offsetTop + name.offsetHeight * VERTICAL_POSITION
+      ? Math.max(
+          (handSize() * IMPACT_SCALE) / 2,
+          name.getBoundingClientRect().top +
+            name.offsetHeight * VERTICAL_POSITION,
+        )
       : stage.clientHeight * VERTICAL_POSITION;
   const startX = () => stage.clientWidth + handSize() * START_OFFSET_EM;
 
@@ -330,13 +334,8 @@ export function animatePunch(
       { scaleX: 1, duration: SQUASH_BEAT, ease: "power1.inOut" },
       IMPACT + SQUASH_BEAT,
     );
-  if (panels) {
-    tl.fromTo(
-      panels.hero,
-      { x: 0 },
-      { x: () => -distance(), ...push },
-      IMPACT,
-    ).fromTo(panels.about, { x: distance }, { x: 0, ...push }, IMPACT);
+  if (hero) {
+    tl.fromTo(hero, { x: 0 }, { x: () => -distance(), ...push }, IMPACT);
   }
   for (const [node, start, effect] of [
     [get("rays"), LINES.scale, LINES],

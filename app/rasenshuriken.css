@@ -1,0 +1,124 @@
+.rasen {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.rasen-rotor,
+.rasen-orbit {
+  animation: rasen-spin var(--spin) linear infinite;
+}
+.rasen-ripples circle {
+  animation: rasen-ripple var(--ripple) linear infinite;
+}
+.rasen-specks circle {
+  animation: rasen-drift linear infinite;
+}
+@keyframes rasen-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes rasen-ripple {
+  from {
+    transform: scale(var(--start));
+    opacity: 0;
+  }
+  30% {
+    opacity: var(--peak);
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes rasen-drift {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  32% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rasen[data-blown="true"]
+    :is(
+      .rasen-rotor,
+      .rasen-orbit,
+      .rasen-ripples circle,
+      .rasen-specks circle
+    ) {
+    animation-play-state: paused;
+  }
+  .rasen[data-blown="true"] .rasen-rotor {
+    opacity: 0;
+  }
+  .rasen-strip,
+  .rasen[data-blown="true"] .rasen-wind {
+    animation: rasen-shear var(--flight-time) var(--flight-delay) ease-in both;
+  }
+  .rasen[data-blown="true"] .rasen-core {
+    animation: rasen-collapse var(--blow) ease-out both;
+  }
+  .rasen[data-blown="true"] .rasen-ripples,
+  .rasen[data-blown="true"] .rasen-specks {
+    animation: rasen-expand var(--blow) ease-out both;
+  }
+}
+@keyframes rasen-shear {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  23% {
+    opacity: 0.95;
+    transform: translate(var(--shear-x), 0) rotate(0deg)
+      scale(var(--shear-width), var(--shear-height));
+  }
+  50% {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--flight-x), var(--flight-y))
+      rotate(var(--flight-angle)) scale(var(--stretch), var(--thin));
+  }
+}
+@keyframes rasen-collapse {
+  65%,
+  100% {
+    transform: scale(var(--shrink));
+    opacity: 0;
+  }
+}
+@keyframes rasen-expand {
+  85%,
+  100% {
+    transform: scale(var(--expand));
+    opacity: 0;
+  }
+}
+.rasen:not([data-visible="true"]) *,
+.rasen[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rasen * {
+    animation: none !important;
+  }
+  .rasen-strip,
+  .rasen-ripples,
+  .rasen-specks {
+    display: none;
+  }
+}
+.rasen[data-scrub="true"][data-blown="false"] .rasen-strip {
+  display: none;
+}
+.rasen[data-scrub="true"][data-blown="true"] * {
+  animation-play-state: paused !important;
+}

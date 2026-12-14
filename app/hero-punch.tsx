@@ -3,223 +3,428 @@
 import { useRef, type ReactNode } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Observer } from "gsap/Observer";
 
-import { CollisionEffects, setupCollision } from "./collision";
+import { RiftEffects, animateRift, BLACKOUT } from "./rift";
+import {
+  CollisionEffects,
+  animateCollision,
+  COLLISION_COVER,
+} from "./collision";
 import { Punch, animatePunch, IMPACT, shake } from "./punch";
 
-const SCROLL_LENGTH_VH = 100;
-const MOBILE_LENGTH_VH = 55;
+const PLAY_ONCE = false;
+const ALLOW_SKIP = true;
+const INTENT_PX = 10;
+const EDGE_PX = 5;
+const QUIET_MS = 250;
+const SKIP_DELAY_MS = 300;
+const WATCHDOG_GRACE_MS = 500;
+const MOBILE_WIDTH = 768;
+const PUNCH_SECONDS = 1.1;
+const COLLISION_SECONDS = 1.6;
+const MOBILE_PUNCH_SECONDS = 0.8;
+const MOBILE_COLLISION_SECONDS = 1.15;
+const RIFT_SECONDS = 1.8;
+const MOBILE_RIFT_SECONDS = 1.3;
 const SHAKE_PX = 3;
-const SAMPLE_FRAMES = 18;
-const FRAME_BUDGET_MS = 1000 / 60;
+const REVEAL_SCALE = 0.96;
+const PUNCH_REVEAL_END = 0.8;
+const HERO_RETURN = 0.72;
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP, Observer);
+
+// Keep the real links and layout in the document. Only the inert overlay copy
+// travels left, so stopping at the trigger cannot strand the hero off-screen.
+function punchScene(
+  tl: gsap.core.Timeline,
+  overlay: HTMLElement,
+  hero: HTMLElement,
+  about: HTMLElement,
+  mobile: boolean,
+) {
+  const copy = hero.cloneNode(true) as HTMLElement;
+  const rect = hero.getBoundingClientRect();
+  copy.inert = true;
+  Object.assign(copy.style, {
+    position: "absolute",
+    left: rect.left + "px",
+    top: rect.top + "px",
+    width: rect.width + "px",
+  });
+  overlay.prepend(copy);
+  const fist = overlay.querySelector<HTMLElement>(".punch-slider")!;
+  animatePunch(tl, fist, mobile, copy);
+  if (!mobile) shake(tl, [copy, fist], IMPACT, SHAKE_PX);
+  tl.set(hero, { opacity: 0 }, 0)
+    .to(hero, { opacity: 1, duration: 1 - HERO_RETURN }, HERO_RETURN)
+    .fromTo(
+      about,
+      { opacity: 0, scale: REVEAL_SCALE },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: PUNCH_REVEAL_END - IMPACT,
+        ease: "sine.inOut",
+      },
+      IMPACT,
+    );
+  return copy;
+}
 
 export default function HeroPunch({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
-
   useGSAP(
     () => {
       const root = frame.current!;
-      const stage = root.querySelector<HTMLElement>(".punch-stage")!;
-      const hero = stage.querySelector<HTMLElement>("#hero")!;
-      const about = stage.querySelector<HTMLElement>("#about")!;
-      const skills = stage.querySelector<HTMLElement>("#skills")!;
-      const fist = stage.querySelector<HTMLElement>(".punch-slider")!;
-      const media = gsap.matchMedia();
-      let initialLoad = true;
-
-      media.add(
+      const get = (selector: string) =>
+        root.querySelector<HTMLElement>(selector)!;
+      const hero = get(".hero-content");
+      const about = get(".about-content");
+      const skills = get(".skills-content");
+      const projects = get(".projects-content");
+      const scenes = [
         {
-          desktop: "(min-width: 768px)",
-          mobile: "(max-width: 767.99px)",
-          reduced: "(prefers-reduced-motion: reduce)",
+          from: get("#hero"),
+          to: get("#about"),
+          overlay: get(".punch-overlay"),
+          cover: IMPACT,
+          desktop: PUNCH_SECONDS,
+          mobile: MOBILE_PUNCH_SECONDS,
         },
-        ({ conditions }) => {
-          const mobile = conditions!.mobile;
-          const reduced = conditions!.reduced;
-          let pin: ScrollTrigger | undefined;
-          let sampleFrames: ((time: number, delta: number) => void) | undefined;
+        {
+          from: get("#about"),
+          to: get("#skills"),
+          overlay: get(".wind-overlay"),
+          cover: COLLISION_COVER,
+          desktop: COLLISION_SECONDS,
+          mobile: MOBILE_COLLISION_SECONDS,
+        },
+        {
+          from: get("#skills"),
+          to: get("#projects"),
+          overlay: get(".rift-overlay"),
+          cover: BLACKOUT,
+          desktop: RIFT_SECONDS,
+          mobile: MOBILE_RIFT_SECONDS,
+        },
+      ];
+      type Scene = (typeof scenes)[number];
+      const played = new Set<Scene>();
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let observer: Observer | undefined;
+      let failed = false;
+      let lastInput = -Infinity;
+      let quietUntil = 0;
+      let distance = 0;
+      let dragConsumed = false;
+      let watchdog: number | undefined;
+      let current:
+        | {
+            scene: Scene;
+            timeline: gsap.core.Timeline;
+            started: number;
+            scrollTop: number;
+            copy?: HTMLElement;
+          }
+        | undefined;
 
-          if (reduced) {
-            gsap
-              .timeline({
-                scrollTrigger: {
-                  trigger: about,
-                  start: "top 55%",
-                  end: "top 30%",
-                  scrub: true,
-                },
-              })
-              .to(hero, { opacity: 0, ease: "none" }, 0)
-              .from(about, { opacity: 0, ease: "none" }, 0);
-          } else {
-            root.classList.add("punch-enabled");
-            const timeline = gsap.timeline({
-              scrollTrigger: {
-                trigger: root,
-                pin: stage,
-                toggleClass: { targets: root, className: "punch-pinned" },
-                start: "top top",
-                end: () =>
-                  "+=" +
-                  Math.round(
-                    (innerHeight *
-                      (mobile ? MOBILE_LENGTH_VH : SCROLL_LENGTH_VH)) /
-                      100,
-                  ),
-                scrub: true,
-                invalidateOnRefresh: true,
-                onToggle: ({ isActive }) => {
-                  if (sampleFrames) {
-                    if (isActive) gsap.ticker.add(sampleFrames);
-                    else gsap.ticker.remove(sampleFrames);
-                  }
-                  for (const layer of [hero, about, fist]) {
-                    layer.style.willChange = isActive
-                      ? "transform, opacity"
-                      : "";
-                  }
-                },
-              },
-            });
-            pin = timeline.scrollTrigger;
-            animatePunch(timeline, fist, mobile, { hero, about });
-            if (mobile) {
-              // Keep the current scroll position and pin length when switching to opacity.
-              let frames = 0;
-              let elapsed = 0;
-              const sample = (_time: number, delta: number) => {
-                if (!pin?.isActive || document.hidden) {
-                  frames = elapsed = 0;
-                  return;
-                }
-                elapsed += delta;
-                if (++frames < SAMPLE_FRAMES) return;
-                if (elapsed / frames > FRAME_BUDGET_MS + 1) {
-                  gsap.ticker.remove(sample);
-                  sampleFrames = undefined;
-                  fist.hidden = true;
-                  const progress = timeline.progress();
-                  timeline
-                    .progress(0)
-                    .clear()
-                    .fromTo(
-                      hero,
-                      { opacity: 1 },
-                      { opacity: 0, duration: 1, ease: "none" },
-                      0,
-                    )
-                    .fromTo(
-                      about,
-                      { opacity: 0, x: 0 },
-                      { opacity: 1, duration: 1, ease: "none" },
-                      0,
-                    )
-                    .progress(progress);
-                }
-                frames = elapsed = 0;
-              };
-              sampleFrames = sample;
-              if (pin?.isActive) gsap.ticker.add(sample);
-            } else {
-              shake(timeline, [hero, about], IMPACT, SHAKE_PX);
-            }
-          }
-          const collision = setupCollision(root, pin, mobile);
+      function release() {
+        const run = current;
+        current = undefined;
+        window.clearTimeout(watchdog);
+        if (!run) return;
+        run.scene.overlay.hidden = true;
+        run.copy?.remove();
+        run.timeline.revert();
+      }
+      function cancel() {
+        quietUntil = distance = 0;
+        lastInput = -Infinity;
+        release();
+      }
+      function fail() {
+        failed = true;
+        observer?.kill();
+        cancel();
+      }
+      function land() {
+        if (!current) return;
+        const { to } = current.scene;
+        window.scrollTo({
+          top: window.scrollY + to.getBoundingClientRect().top,
+          behavior: "instant",
+        });
+        current.scrollTop = window.scrollY;
+      }
+      function complete() {
+        if (!current) return;
+        try {
+          if (Math.abs(current.scene.to.getBoundingClientRect().top) > EDGE_PX)
+            land();
+          played.add(current.scene);
+          quietUntil = performance.now() + QUIET_MS;
+          release();
+        } catch (error) {
+          fail();
+          console.error(error);
+        }
+      }
+      function play(scene: Scene) {
+        const mobile = innerWidth < MOBILE_WIDTH;
+        const duration = mobile ? scene.mobile : scene.desktop;
+        const timeline = gsap.timeline({ paused: true, onComplete: complete });
+        current = {
+          scene,
+          timeline,
+          started: performance.now(),
+          scrollTop: window.scrollY,
+        };
+        scene.overlay.hidden = false;
+        if (scene === scenes[0]) {
+          current.copy = punchScene(
+            timeline,
+            scene.overlay,
+            hero,
+            about,
+            mobile,
+          );
+        } else if (scene === scenes[1]) {
+          animateCollision(
+            timeline,
+            scene.overlay,
+            about,
+            skills,
+            mobile,
+            REVEAL_SCALE,
+          );
+        } else {
+          animateRift(timeline, scene.overlay, skills, projects, mobile);
+        }
+        timeline.call(land, [], scene.cover).duration(duration).play();
+        watchdog = window.setTimeout(fail, duration * 1000 + WATCHDOG_GRACE_MS);
+      }
 
-          function land(target: Element) {
-            if (hero.contains(target)) window.scrollTo(0, 0);
-            else if (about.contains(target) && pin) window.scrollTo(0, pin.end);
-            else if (skills.contains(target) && collision)
-              window.scrollTo(0, collision.pin.end);
-            else target.scrollIntoView();
-            ScrollTrigger.update();
-          }
-          function followHash() {
-            const target = document.getElementById(location.hash.slice(1));
-            if (target) land(target);
-          }
-          function focus(event: FocusEvent) {
-            const target = event.target;
-            if (!(target instanceof Element)) return;
-            if (
-              skills.contains(target) &&
-              collision &&
-              collision.pin.progress < 1
-            )
-              land(skills);
-            if (
-              about.contains(target) &&
-              (!pin || pin.progress < 1 || collision?.pin.progress)
-            )
-              land(about);
-            if (hero.contains(target) && (pin?.progress ?? 1) > 0) land(hero);
-          }
-          function click(event: MouseEvent) {
-            if (
-              event.defaultPrevented ||
-              event.button ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            const link =
-              event.target instanceof Element &&
-              event.target.closest<HTMLAnchorElement>(
-                'a[href="#hero"],a[href="#about"],a[href="#skills"]',
-              );
-            if (!link) return;
+      // The header and hero share the first viewport. All other stops are
+      // measured from the sections themselves, including restored positions.
+      function source() {
+        return scenes.find((scene, i) => {
+          const rect = scene.from.getBoundingClientRect();
+          const top = i === 0 ? -window.scrollY : rect.top;
+          return top <= EDGE_PX && rect.bottom > EDGE_PX;
+        });
+      }
+      function down(event: Event, amount: number, repeat = false) {
+        if (
+          failed ||
+          reduced.matches ||
+          event.defaultPrevented ||
+          !event.cancelable
+        )
+          return;
+        const now = performance.now();
+        const fresh = now - lastInput >= QUIET_MS;
+        lastInput = now;
+        if (fresh) distance = 0;
+        if (now < quietUntil) {
+          event.preventDefault();
+          quietUntil = now + QUIET_MS;
+          return;
+        }
+        if (current) {
+          event.preventDefault();
+          if (
+            ALLOW_SKIP &&
+            fresh &&
+            !repeat &&
+            now - current.started >= SKIP_DELAY_MS
+          )
+            complete();
+          return;
+        }
+        const scene = source();
+        if (!scene || (PLAY_ONCE && played.has(scene))) return;
+        const bounds = scene.from.getBoundingClientRect();
+        const top = scene === scenes[0] ? -window.scrollY : bounds.top;
+        const remaining = bounds.bottom - innerHeight;
+        if (remaining > EDGE_PX) {
+          // Limit only the last overshooting wheel tick inside tall content.
+          if (event.type === "wheel" && amount > remaining) {
             event.preventDefault();
-            const target =
-              link.hash === "#hero"
-                ? hero
-                : link.hash === "#about"
-                  ? about
-                  : skills;
-            if (location.hash !== link.hash)
-              history.pushState(null, "", link.hash);
-            land(target);
-            target.focus({ preventScroll: true });
+            window.scrollBy({ top: remaining, behavior: "instant" });
           }
-          document.addEventListener("click", click);
-          root.addEventListener("focusin", focus);
-          window.addEventListener("hashchange", followHash);
-          window.addEventListener("pageshow", followHash);
-          const initial = requestAnimationFrame(() => {
-            ScrollTrigger.refresh();
-            if (initialLoad) followHash();
-            initialLoad = false;
-          });
-          return () => {
-            cancelAnimationFrame(initial);
-            document.removeEventListener("click", click);
-            root.removeEventListener("focusin", focus);
-            window.removeEventListener("hashchange", followHash);
-            window.removeEventListener("pageshow", followHash);
-            collision?.cleanup();
-            fist.hidden = false;
-            root.classList.remove("punch-enabled", "punch-pinned");
-            if (sampleFrames) gsap.ticker.remove(sampleFrames);
-            for (const layer of [hero, about, fist])
-              layer.style.willChange = "";
-          };
-        },
-      );
-      return () => media.revert();
+          return;
+        }
+        if (
+          bounds.bottom - top <= innerHeight + EDGE_PX &&
+          Math.abs(top) > EDGE_PX
+        )
+          return;
+        if (repeat) {
+          event.preventDefault();
+          return;
+        }
+        distance += amount;
+        if (distance < INTENT_PX) {
+          event.preventDefault();
+          return;
+        }
+        try {
+          play(scene);
+          event.preventDefault();
+          distance = 0;
+        } catch (error) {
+          fail();
+          console.error(error);
+        }
+      }
+      function motion(self: Observer) {
+        const event = self.event;
+        const wheel = event.type === "wheel";
+        if (
+          event.defaultPrevented ||
+          Math.abs(self.deltaX) > Math.abs(self.deltaY)
+        )
+          return;
+        if (
+          wheel &&
+          ((event as WheelEvent).ctrlKey || (event as WheelEvent).shiftKey)
+        )
+          return;
+        if ("touches" in event && (event as TouchEvent).touches.length !== 1)
+          return;
+        const dy = wheel ? self.deltaY : -self.deltaY;
+        if (dy < 0) {
+          cancel();
+          return;
+        }
+        if (!wheel && dragConsumed) {
+          if (event.cancelable) event.preventDefault();
+          return;
+        }
+        down(event, dy);
+        if (
+          !wheel &&
+          event.defaultPrevented &&
+          (current || quietUntil > performance.now())
+        )
+          dragConsumed = true;
+      }
+      function keydown(event: KeyboardEvent) {
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.isComposing
+        )
+          return;
+        if (event.key === "Escape" && ALLOW_SKIP && current) {
+          event.preventDefault();
+          complete();
+          return;
+        }
+        if (
+          event.target instanceof Element &&
+          event.target.closest(
+            "input,textarea,select,button,[contenteditable],[role=button]",
+          )
+        )
+          return;
+        if (
+          event.key === "PageUp" ||
+          event.key === "ArrowUp" ||
+          (event.key === " " && event.shiftKey)
+        ) {
+          cancel();
+          return;
+        }
+        if ([" ", "PageDown", "ArrowDown"].includes(event.key))
+          down(event, INTENT_PX, event.repeat);
+      }
+
+      // Never steer browser history, anchor navigation, focus or scrollbar drags.
+      function scroll() {
+        if (current && Math.abs(window.scrollY - current.scrollTop) > EDGE_PX)
+          cancel();
+      }
+      function navigate(event: MouseEvent) {
+        if (event.target instanceof Element && event.target.closest("a[href]"))
+          cancel();
+      }
+      function configure() {
+        observer?.kill();
+        cancel();
+        if (reduced.matches || failed) return;
+        const options = {
+          target: window,
+          type: "wheel,touch,pointer",
+          debounce: false,
+          passive: false,
+          onPress: () => {
+            dragConsumed = false;
+            distance = 0;
+          },
+          onChangeY: motion,
+        };
+        observer = Observer.create(options);
+      }
+      function onError() {
+        if (current) fail();
+      }
+      configure();
+      window.addEventListener("error", onError);
+      window.addEventListener("keydown", keydown);
+      window.addEventListener("scroll", scroll, { passive: true });
+      window.addEventListener("pageshow", cancel);
+      window.addEventListener("pagehide", cancel);
+      window.addEventListener("hashchange", cancel);
+      window.addEventListener("popstate", cancel);
+      window.addEventListener("resize", cancel);
+      document.addEventListener("click", navigate);
+      document.addEventListener("focusin", cancel);
+      reduced.addEventListener("change", configure);
+      return () => {
+        observer?.kill();
+        window.removeEventListener("error", onError);
+        window.removeEventListener("keydown", keydown);
+        window.removeEventListener("scroll", scroll);
+        window.removeEventListener("pageshow", cancel);
+        window.removeEventListener("pagehide", cancel);
+        window.removeEventListener("hashchange", cancel);
+        window.removeEventListener("popstate", cancel);
+        window.removeEventListener("resize", cancel);
+        document.removeEventListener("click", navigate);
+        document.removeEventListener("focusin", cancel);
+        reduced.removeEventListener("change", configure);
+        cancel();
+      };
     },
     { scope: frame },
   );
-
   return (
     <div ref={frame}>
-      <div className="punch-stage">
-        {children}
+      {children}
+      <div
+        hidden
+        aria-hidden="true"
+        className="cutscene-overlay punch-overlay punch-enabled"
+      >
         <Punch />
+      </div>
+      <div
+        hidden
+        aria-hidden="true"
+        className="cutscene-overlay wind-overlay punch-enabled"
+      >
         <CollisionEffects />
+      </div>
+      <div
+        hidden
+        aria-hidden="true"
+        className="cutscene-overlay rift-overlay punch-enabled"
+      >
+        <RiftEffects />
       </div>
     </div>
   );

@@ -1,0 +1,63 @@
+.chidori-effect {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.chidori-core,
+.chidori-zap {
+  transform-origin: 0 0;
+}
+.chidori-core {
+  animation: chidori-pulse var(--pulse-time) ease-in-out infinite;
+}
+.chidori-zap {
+  animation: chidori-strike var(--zap-time) ease-out;
+}
+.chidori-sparks circle {
+  animation: chidori-drift linear infinite;
+}
+.chidori-effect:not([data-playing="true"]) * {
+  animation-play-state: paused;
+}
+@keyframes chidori-pulse {
+  0%,
+  100% {
+    transform: scale(var(--pulse-min));
+  }
+  50% {
+    transform: scale(var(--pulse-max));
+  }
+}
+@keyframes chidori-strike {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  18%,
+  34% {
+    transform: scale(var(--zap-scale));
+  }
+}
+@keyframes chidori-drift {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chidori-core,
+  .chidori-zap,
+  .chidori-sparks circle {
+    animation: none;
+  }
+  .chidori-sparks {
+    display: none;
+  }
+}

@@ -15,15 +15,15 @@
 
 :root {
   color-scheme: light;
-  --bg: light-dark(#F1E9EB, var(--ink));
-  --surface: light-dark(#FAF5F6, #20151B);
-  --border: light-dark(#D9CBD0, #372732);
-  --text: light-dark(#20151B, #CEBEC2);
+  --bg: light-dark(#f1e9eb, var(--ink));
+  --surface: light-dark(#faf5f6, #20151b);
+  --border: light-dark(#d9cbd0, #372732);
+  --text: light-dark(#20151b, #cebec2);
   --muted: light-dark(#735462, #927683);
-  --accent: #E63946;
-  --accent-text: light-dark(#B3202F, var(--accent));
-  --rose: light-dark(#735462, #B29BA5);
-  --ink: #0B080A;
+  --accent: #e63946;
+  --accent-text: light-dark(#b3202f, var(--accent));
+  --rose: light-dark(#735462, #b29ba5);
+  --ink: #0b080a;
   --gutter: max(6%, (100% - 76rem) / 2);
   --header: 6rem;
   --sun: none;
@@ -100,19 +100,28 @@ section {
   padding: clamp(4rem, 9vw, 8rem) var(--gutter);
 }
 main > section,
-#skills {
+#skills,
+#projects {
   margin-inline: var(--gutter);
   padding-inline: 0;
   border-top: 1px solid var(--border);
+}
+#hero {
+  scroll-margin-top: var(--header);
 }
 #hero,
 #about {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
   min-height: calc(100svh - var(--header));
   padding-block: 3rem 5rem;
+}
+.hero-content,
+.about-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 #about {
   min-height: 100svh;
@@ -155,13 +164,13 @@ p {
   max-width: 56ch;
   color: var(--muted);
 }
-#hero p:first-of-type,
+.hero-content p:first-of-type,
 #about p:first-of-type {
   color: var(--text);
   font-size: clamp(1rem, 1.6vw, 1.35rem);
   margin-bottom: 0.6rem;
 }
-#hero p + p {
+.hero-content p + p {
   font-size: clamp(0.875rem, 1.2vw, 1rem);
   max-width: 43ch;
 }
@@ -272,35 +281,15 @@ form button {
   background: #0b080a;
   opacity: 0;
 }
-/* Keep the viewport as the fixed stage's containing block during the punch.
-   The outer pin otherwise leaves an inline translate(0) on its parent. */
-.punch-pinned {
-  transform: none !important;
-}
-.punch-enabled .punch-stage {
-  position: relative;
+.cutscene-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
   overflow: clip;
-  contain: paint;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  pointer-events: none;
 }
-.punch-enabled #hero,
-.punch-enabled .about-layer,
-.punch-enabled #skills {
-  grid-area: 1/1;
-  align-self: start;
-}
-.punch-enabled #skills {
-  z-index: -1;
-  opacity: 0;
-}
-.collision-effects {
+.cutscene-overlay[hidden] {
   display: none;
-}
-.punch-enabled #hero {
-  position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
   .punch-enabled .collision-effects,

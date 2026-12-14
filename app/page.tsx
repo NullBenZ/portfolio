@@ -96,18 +96,20 @@ export default function Home() {
       <main>
         <HeroPunch>
           <section tabIndex={-1} id="hero">
-            <h1 className="display-heading">
-              shakti <span>singh</span>
-            </h1>
-            <p>I build Linux tools and explore cybersecurity.</p>
-            <p>
-              With <a href="#projects">Eidolon</a>, you can check Hyprland
-              changes before applying them.
-            </p>
-            <Socials />
+            <div className="hero-content">
+              <h1 className="display-heading">
+                shakti <span>singh</span>
+              </h1>
+              <p>I build Linux tools and explore cybersecurity.</p>
+              <p>
+                With <a href="#projects">Eidolon</a>, you can check Hyprland
+                changes before applying them.
+              </p>
+              <Socials />
+            </div>
           </section>
-          <div className="about-layer">
-            <section tabIndex={-1} id="about">
+          <section tabIndex={-1} id="about">
+            <div className="about-content">
               <h2 className="display-heading">About</h2>
               <p>
                 I wanted to understand how things break, so I could learn how to
@@ -117,56 +119,60 @@ export default function Home() {
                 That curiosity brought me to cybersecurity. I also like drawing,
                 anime and music.
               </p>
-            </section>
-          </div>
+            </div>
+          </section>
           <section id="skills" tabIndex={-1}>
-            <h2 className="display-heading">Skills</h2>
-            <ul>
-              {skills.map((icon) => {
-                const name =
-                  icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
-                return (
-                  <li key={name}>
-                    {icon ? (
-                      <Icon icon={icon} size={34} />
-                    ) : (
-                      <Network size={34} />
-                    )}
-                    <span>{name}</span>
-                    {icon === siRust && <small>learning</small>}
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="skills-content">
+              <h2 className="display-heading">Skills</h2>
+              <ul>
+                {skills.map((icon) => {
+                  const name =
+                    icon === siHtml5 ? "HTML" : (icon?.title ?? "Networking");
+                  return (
+                    <li key={name}>
+                      {icon ? (
+                        <Icon icon={icon} size={34} />
+                      ) : (
+                        <Network size={34} />
+                      )}
+                      <span>{name}</span>
+                      {icon === siRust && <small>learning</small>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+          <section id="projects" tabIndex={-1}>
+            <div className="projects-content">
+              <h2 className="display-heading">Projects</h2>
+              <article>
+                <Image
+                  src={screenshot}
+                  alt="Eidolon terminal showing setup checks and a configuration diff"
+                  unoptimized
+                />
+                <div>
+                  <span>01</span>
+                  <h3>
+                    Eidolon{" "}
+                    <a
+                      aria-label="Eidolon on GitHub"
+                      href="https://github.com/nullbenz/eidolon"
+                    >
+                      <Icon icon={siGithub} size={26} />
+                    </a>
+                  </h3>
+                  <p>
+                    Edit a temporary copy of your Hyprland configuration.
+                    Eidolon checks it against your machine and shows exactly
+                    what would change before you apply it.
+                  </p>
+                </div>
+              </article>
+            </div>
           </section>
         </HeroPunch>
-        <section id="projects">
-          <h2 className="display-heading">Projects</h2>
-          <article>
-            <Image
-              src={screenshot}
-              alt="Eidolon terminal showing setup checks and a configuration diff"
-              unoptimized
-            />
-            <div>
-              <span>01</span>
-              <h3>
-                Eidolon{" "}
-                <a
-                  aria-label="Eidolon on GitHub"
-                  href="https://github.com/nullbenz/eidolon"
-                >
-                  <Icon icon={siGithub} size={26} />
-                </a>
-              </h3>
-              <p>
-                Edit a temporary copy of your Hyprland configuration. Eidolon
-                checks it against your machine and shows exactly what would
-                change before you apply it.
-              </p>
-            </div>
-          </article>
-        </section>
         <section id="experience">
           <h2 className="display-heading">Experience</h2>
           <ul>

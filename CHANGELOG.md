@@ -142,3 +142,57 @@ Built the requested reversible 100vh collision in `app/collision.tsx`. The silve
 Shared the dim, speed lines, wrist arcs and shake in `app/punch.tsx` and `app/hero-punch.tsx`. Kept the punch timeline and artwork intact. Added the second pin and Skills anchor handling in `app/hero-punch.tsx`, stacked the existing sections in `app/page.tsx` and scoped the layout in `app/globals.css`. Browser testing caught the outer pin offsetting the fixed punch. Disabled the outer transform while the punch is pinned and verified the correction in both directions. No later transitions, cursor, cards, font or content changes.
 
 **Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Headless Chromium at 1280×800 light and 390×844 dark verified forward and reverse pin handoff, heading alignment, dim and flash peaks, rapid repeat suppression, desktop-only shake, will-change cleanup and zero measured horizontal overflow. Skills landed fully revealed from Hero, Contact and a #skills refresh. Verified the forced slow-frame fallback, unpinned reduced motion and readable sections with JavaScript disabled. Physical device frame rates, other browser engines and a formal flash safety assessment remain unverified.
+
+## 2026-12-14 — 23 · Revised v2 specification
+
+Updated `SPEC.md` with the supplied direction and PLAY_ONCE rule, staged Chidori and Rasenshuriken review plan and scoped effect colors. Checked the transition table, Naruto section and all eleven headings. This documentation change leaves live transition behavior untouched as requested.
+
+## 2026-12-14 — 24 · Isolated Chidori preview
+
+Added the requested reusable SVG effect in `app/Chidori.tsx` and `app/chidori.css`. Six seeded sets supply 21 tapered bolts with two or three forks each. Three interleaved groups share eight updates per second. The layered strokes, radial halo, pulsing core, 26 drifting sparks and 400ms zap use no filters or image assets. Pausing, leaving the viewport or hiding the tab stops the loop. Reduced motion fixes the first set and hides sparks. Added development-only controls in `app/dev/chidori/page.tsx` and `app/dev/chidori/preview.tsx`. Created the missing `POLISH.md` for review notes. No live transition or section changes.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Verified HTTP 200 in development and 404 in production. Headless Chromium counted 79 SVG elements including the root, measured eight swaps in one second and confirmed a centered 1.6× zap returning to idle. Tested sliders, background toggle, pause, off-screen suspension and reduced motion. Inspected desktop and narrow captures. Corrected development CSS binding and zap origin issues found in testing. The reference images were unavailable, so the written description guided the visual. Light-background contrast of fine tips and cropping at large zap sizes remain review points. Other browsers, real-device performance and formal flash safety remain unverified.
+
+## 2026-12-14 — 25 · Chidori preview defaults
+
+Updated only `app/dev/chidori/preview.tsx` for the requested 60% starting size. The intensity starts at 46% on plum and switches between 100% on light and 46% on plum with the background toggle. Checked the initial state and toggle assignments. Browser checks follow with the isolated wind preview.
+
+## 2026-12-14 — 26 · Isolated Rasenshuriken preview
+
+Added `app/Rasenshuriken.tsx` and `app/rasenshuriken.css` for the requested reusable SVG. Four copies of one curved blade spin around a radial core with four staggered ripples, 12 wind arcs and 18 specks. The light variant adds a deeper blue rim. Blow away takes 720ms and splits the current blade pose into 22 horizontal strips that stretch, scatter left and fade. Added the development guard and preview controls in `app/dev/rasenshuriken/page.tsx` and `app/dev/rasenshuriken/preview.tsx`. No live transition or other section changes.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Verified HTTP 200 in development and 404 in production. Headless Chromium measured 73 SVG elements idle and 139 during and after Blow away until Reset. Inspected desktop and phone-width captures, both backgrounds, and intermediate breakup frames. Tested sliders, pause, off-screen suspension, Blow away and Reset. Fixed hidden idle loops and confirmed zero running animations after breakup and under reduced motion. Verified Chidori size stayed at 60% and intensity switched 46% → 100% → 46%. The reference images were unavailable, so the written description guided the artwork. Other engines, physical-device performance and formal flash testing remain unverified.
+
+## 2026-12-14 — 27 · Faster wind blades
+
+Changed only SPIN_MS in `app/Rasenshuriken.tsx` from 2500 to 250 for the requested tenfold speed. Headless Chromium at /dev/rasenshuriken measured 60.005fps over 120 intervals with 24° forward steps. Inspected 15 evenly spaced samples of one rotation. No measured wobble or reversal at that cadence. Four blades give 16 passes per second, so temporal aliasing is possible, especially below 32fps. Try 500ms per turn if needed. Physical display perception and formal flash safety remain unverified.
+
+## 2026-12-14 — 28 · Scroll-driven wind and lightning collision
+
+Replaced the two placeholder SVGs in `app/collision.tsx` with the isolated components. `app/Chidori.tsx`, `app/Rasenshuriken.tsx` and `app/rasenshuriken.css` expose progress control of the existing CSS zap and breakup, retaining timed previews. The 100vh pin accelerates the effects to heading height, presses their cores together, then drives the zap, leftward shredding, single guarded flash, shared shake and expanding ring. The dim, rays, ring and shake use the existing punch helpers. Upward or interrupted passes use a 220ms crossfade until the next full crossing. PLAY_ONCE defaults to false. No punch, other section or preview page edits.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Production Chromium checked light desktop and dark mobile entry, impact, upward suppression, mid-pass reversal, reduced motion, JavaScript disabled, and Skills navigation from Hero, Contact and a #skills reload. The desktop zap reached 1.6×, the flash peaked at 0.7, and both development preview actions still ran on timers. A separate mocked trigger test checked both PLAY_ONCE settings including anchor bypass. The 390px headless run fell back to the crossfade late in the collision. Sustained mobile 60fps, physical display smoothness, other engines and formal flash safety are unverified. See entry 27 for the blade sampling result.
+
+## 2026-12-14 — 29 · Timed transition specification
+
+Updated section 5 of `SPEC.md` with the supplied normal-flow cutscene, overlay and direction rules. Verified the new lines and retained the remaining specification. For this implementation the explicit task requests instant reduced-motion states, which supersede the generic crossfade bullet.
+
+## 2026-12-14 — 30 · Normal-flow one-shot transitions
+
+Replaced the pinned scroll controllers in `app/hero-punch.tsx` and `app/collision.tsx` with timed GSAP scenes on downward crossings at 70% viewport height. Updated `app/page.tsx` and `app/globals.css` for normal-flow content, fixed pointer-transparent overlays, off-screen rearming and native Hero navigation including the header. Updated `app/punch.tsx` for viewport coordinates and relative shake. No preview pages or artwork changed.
+
+An inert temporary copy carries the hero knockback so the real section can remain readable if scrolling stops at the boundary. The outgoing section returns before the cutscene finishes. Upward scrolling starts no animation. Reversing during playback speeds the remaining scene to at most 100ms. Leaving the boundary, navigating or enabling reduced motion clears it immediately. Incoming content rearms only fully below the viewport. Desktop durations are 1.1s and 1.6s, mobile 0.8s and 1.15s without shake. Reduced motion and JavaScript-disabled pages keep all content visible.
+
+**Checks.** ESLint, TypeScript without emit and Webpack production build passed. Tested production headless Chromium at 1280×800 and 390×844 for downward thresholds, stopped scroll, reverse, partial and full return, replay, fast skips, interrupted navigation, Hero/About/Skills/Contact jumps in both directions, #about and #skills reloads, reduced motion and disabled JavaScript. Fixed the Hero header offset and fast-scroll cleanup and repeated the checks. Observed no pin spacers or horizontal overflow. A mocked controller test verified both PLAY_ONCE settings. Physical wheel and touch interaction, other engines and actual device smoothness remain unverified.
+
+## 2026-12-14 — 31 · Milestone 4, Skills to Projects only
+
+Added `app/rift.tsx` for the requested fixed overlay. The shared plum dim sits behind a jagged slit, silver-rimmed ellipse, crimson cracks and an original SVG silhouette with an elongated white mask. The short eased dive scales the ellipse to cover the viewport corners without rotation or clipping paths. Projects fades from 1.08 scale to 1. If scrolling stops with Skills visible, its temporary fade clears under opaque black so the grid remains readable when the overlay leaves. Mobile uses a smaller creature and rift without cracks.
+
+Registered the scene with the shared 70% trigger, PLAY_ONCE, motion preference, interruption and navigation handling in `app/hero-punch.tsx`. Added a Projects content wrapper in `app/page.tsx` and retained its spacing and border in `app/globals.css`. Desktop runs for 1.8s and mobile for 1.3s. Fixed a desktop navigation edge case where Projects padding was visible after a Skills jump but the content was entirely below the viewport. No changes to the punch or collision timelines or later milestones.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Headless Chromium at 1280×800 light and 390×844 dark verified Projects jumps from Hero and Contact, #projects reload, replay, partial return, stopping, reversal, fast scrolling, mid-scene navigation, reduced motion and JavaScript-disabled content. Inspected slit and creature frames and measured complete corner coverage with no horizontal overflow or pin spacers. A mocked controller test verified one vs two plays across two crossings. Physical scrolling, device frame rates and other browser engines remain unverified.
+
+## 2026-12-14 — 32 · Stepped cutscene specification
+
+Updated `SPEC.md` from the supplied v2 text. Verified the new downward intent, instant landing, momentum and skip rules and the existing upward direction rule. The task's explicit reduced-motion requirement takes precedence over the generic crossfade bullet.
