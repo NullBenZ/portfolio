@@ -196,3 +196,25 @@ Registered the scene with the shared 70% trigger, PLAY_ONCE, motion preference, 
 ## 2026-12-14 — 32 · Stepped cutscene specification
 
 Updated `SPEC.md` from the supplied v2 text. Verified the new downward intent, instant landing, momentum and skip rules and the existing upward direction rule. The task's explicit reduced-motion requirement takes precedence over the generic crossfade bullet.
+
+## 2026-12-14 — 33 · Step through the three existing cutscenes on downward intent
+
+Replaced the position trigger in `app/hero-punch.tsx` with GSAP Observer wheel and pointer input and Space, PageDown and ArrowDown handling. An eligible gesture starts one timeline. Scroll jumps instantly at punch contact, peak collision flash or full rift blackout. Exported those latter cues from `app/collision.tsx` and `app/rift.tsx`. Kept the artwork and timeline durations. Added a 250ms quiet gap, Esc and fresh-gesture skip, overshoot protection for tall sections, PLAY_ONCE handling and a failure timeout. Upward input, focus changes and navigation cancel active effects. Removed the pre-reveal hiding rule in `app/globals.css` so restored positions and bypasses have readable content by default.
+
+**Touch fallback.** In Chromium touch emulation a hard swipe inside tall Skills carried past Projects after the browser took over inertial scrolling. Used the requested native touch fallback for all three scenes. Confirmed subsequent emulated swipes scroll freely without overlays.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Headless Chromium at 1280×800 and 390×844 covered tiny input, sustained wheel input across the end of the punch, all three landings within one CSS pixel, pointer drag, keyboard stepping, tall section boundaries, upward scrolling, both skip methods, focus interruption, reduced motion, Projects navigation from Hero and Contact, hash reload and mid-page restoration. No horizontal overflow observed at sampled positions. Physical mouse, trackpad, touch hardware, screen readers and other browser engines remain unchecked.
+
+## 2026-12-14 — 34 · Skills to Projects crack and hand tear
+
+Reworked the requested opening in `app/rift.tsx`. One silver-pink path draws across the dim, shakes 2px and sprouts eight staggered branches (four on narrow screens). The right fingers emerge and grip, then both hands pull apart as the ellipse widens horizontally. The body rises before the mask and the eyes pulse once. Moved the two rift duration constants from `app/hero-punch.tsx` into the scene to preserve the old dive and reveal intervals after the 1.8s desktop opening. Total playback is 2.574s desktop and about 1.86s on narrow screens. The stepped controller and native touch fallback are unchanged.
+
+The named layered SVG was absent. Copied the attachment byte for byte to `public/sprites/hollow.png` and used fixed SVG cutouts to animate its visible parts. The PNG has no artwork behind overlapping fingers and its 461,464 bytes exceed the spec's total asset target. It loads near Skills.
+
+**Checks.** Byte comparison, ESLint, TypeScript without emit and the Webpack production build passed. Inspected production headless Chromium captures at 1280×800 and 390×800, tightened the cutouts and verified the draw, hand tear, delayed mask and landing within one pixel at both widths. Reduced motion bypassed the overlay. Physical touch, device frame rates, other browser engines and formal flash testing remain unchecked. Did not retest skip, PLAY_ONCE or mid-scene navigation.
+
+## 2026-12-14 — 35 · Fit the tear to the Hollow
+
+Changed `app/rift.tsx` to remove the oval around the creature. The hands now separate jagged silver lines that trace the crown, sides and mask tip, with crimson branches attached to the tear on desktop. The Hollow begins rising between the lines during the pull. The same irregular contour confines the rise and expands to black only during the dive. Preserved the landing cue, reveal and supplied PNG.
+
+**Checks.** ESLint, TypeScript without emit and the Webpack production build passed. Inspected production Chromium captures at 1280×800 and 390×800 for the tear, rise and dive. The desktop blackout frame was fully black across the page, and the narrow capture was near black. Both landed within one pixel of Projects. Reduced motion bypassed the scene. Physical devices and other engines remain unchecked.

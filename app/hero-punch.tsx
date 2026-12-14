@@ -5,7 +5,13 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Observer } from "gsap/Observer";
 
-import { RiftEffects, animateRift, BLACKOUT } from "./rift";
+import {
+  RiftEffects,
+  animateRift,
+  BLACKOUT,
+  RIFT_SECONDS,
+  MOBILE_RIFT_SECONDS,
+} from "./rift";
 import {
   CollisionEffects,
   animateCollision,
@@ -17,6 +23,8 @@ const PLAY_ONCE = false;
 const ALLOW_SKIP = true;
 const INTENT_PX = 10;
 const EDGE_PX = 5;
+const ARROW_STEP_PX = 40;
+const PAGE_STEP_RATIO = 0.875;
 const QUIET_MS = 250;
 const SKIP_DELAY_MS = 300;
 const WATCHDOG_GRACE_MS = 500;
@@ -25,8 +33,6 @@ const PUNCH_SECONDS = 1.1;
 const COLLISION_SECONDS = 1.6;
 const MOBILE_PUNCH_SECONDS = 0.8;
 const MOBILE_COLLISION_SECONDS = 1.15;
-const RIFT_SECONDS = 1.8;
-const MOBILE_RIFT_SECONDS = 1.3;
 const SHAKE_PX = 3;
 const REVEAL_SCALE = 0.96;
 const PUNCH_REVEAL_END = 0.8;
@@ -117,6 +123,7 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
       let lastInput = -Infinity;
       let quietUntil = 0;
       let distance = 0;
+      let canSkipGesture = false;
       let dragConsumed = false;
       let watchdog: number | undefined;
       let current:
@@ -225,7 +232,10 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
         const now = performance.now();
         const fresh = now - lastInput >= QUIET_MS;
         lastInput = now;
-        if (fresh) distance = 0;
+        if (fresh) {
+          distance = 0;
+          canSkipGesture = !!current && now - current.started >= SKIP_DELAY_MS;
+        }
         if (now < quietUntil) {
           event.preventDefault();
           quietUntil = now + QUIET_MS;
@@ -233,12 +243,8 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
         }
         if (current) {
           event.preventDefault();
-          if (
-            ALLOW_SKIP &&
-            fresh &&
-            !repeat &&
-            now - current.started >= SKIP_DELAY_MS
-          )
+          distance += amount;
+          if (ALLOW_SKIP && canSkipGesture && !repeat && distance >= INTENT_PX)
             complete();
           return;
         }
@@ -248,10 +254,15 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
         const top = scene === scenes[0] ? -window.scrollY : bounds.top;
         const remaining = bounds.bottom - innerHeight;
         if (remaining > EDGE_PX) {
-          // Limit only the last overshooting wheel tick inside tall content.
-          if (event.type === "wheel" && amount > remaining) {
+          // Keep native scrolling inside tall sections. Stop the last step
+          // at the edge and require a new gesture to leave the section.
+          if (
+            amount >= remaining - EDGE_PX &&
+            (event.type === "wheel" || event.type === "keydown")
+          ) {
             event.preventDefault();
             window.scrollBy({ top: remaining, behavior: "instant" });
+            quietUntil = now + QUIET_MS;
           }
           return;
         }
@@ -290,8 +301,6 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
           wheel &&
           ((event as WheelEvent).ctrlKey || (event as WheelEvent).shiftKey)
         )
-          return;
-        if ("touches" in event && (event as TouchEvent).touches.length !== 1)
           return;
         const dy = wheel ? self.deltaY : -self.deltaY;
         if (dy < 0) {
@@ -340,7 +349,13 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
           return;
         }
         if ([" ", "PageDown", "ArrowDown"].includes(event.key))
-          down(event, INTENT_PX, event.repeat);
+          down(
+            event,
+            event.key === "ArrowDown"
+              ? ARROW_STEP_PX
+              : innerHeight * PAGE_STEP_RATIO,
+            event.repeat,
+          );
       }
 
       // Never steer browser history, anchor navigation, focus or scrollbar drags.
@@ -358,7 +373,12 @@ export default function HeroPunch({ children }: { children: ReactNode }) {
         if (reduced.matches || failed) return;
         const options = {
           target: window,
-          type: "wheel,touch,pointer",
+          type: "wheel,pointer",
+          // Native touch inertia can pass a tall section's end without
+          // another cancelable move. Leave swipes entirely to the browser.
+          ignoreCheck: (event: Event) =>
+            event.type.startsWith("touch") ||
+            ("pointerType" in event && event.pointerType === "touch"),
           debounce: false,
           passive: false,
           onPress: () => {

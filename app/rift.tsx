@@ -1,74 +1,155 @@
+import { useEffect, useRef } from "react";
 import type gsap from "gsap";
 import { Dim, animateDim } from "./punch";
 
 const BLACK = "#000000";
 const SILVER = "#CEBEC2";
 const CRIMSON = "#E63946";
-const MASK = "#ECE6E8";
 const RIFT_WIDTH = "min(42vw, 48svh, 510px)";
 const MOBILE_RIFT_WIDTH = "min(56vw, 37svh, 280px)";
 const RIFT_ASPECT = 3 / 4;
 const RIM_PX = 1.5;
-const OUTLINE_PX = 1.6;
 const CRACK_PX = 2;
 const SLIT_PX = 3;
 const SLIT_WIDTH = 0.012;
-const MASK_SCALE = 1;
-const TOOTH_WIDTH = 3;
-const SLIT_HEIGHT = 0.92;
-const CRACK_START = 0.4;
-const RISE_SCALE = 0.7;
+
 const CREATURE_SCALE = 1;
 const MOBILE_CREATURE_SCALE = 0.87;
-const RISE_PERCENT = 28;
 const DIVE_SCALE = 1.85;
 const COVER_MARGIN = 1.06;
 const PROJECTS_SCALE = 1.08;
 
-// Fractions of the one-shot duration.
-const DIM_IN = 0.16;
-const SLIT = 0.08;
-const OPEN = 0.19;
-const OPENED = 0.38;
-const RISE = 0.3;
-const RAISED = 0.48;
-const DIVE = 0.57;
-export const BLACKOUT = 0.74;
-const REVEAL = 0.77;
-const DIM_OUT = 0.91;
+// Seconds on the desktop timeline. Keep the original dive and reveal intervals.
+const DASH_LENGTH = 500;
+const SLIT_FADE = 0.16;
+const DRAW = 0.09;
+const SHAKE = 0.24;
+const SHAKE_PX = 2;
+const SHAKE_BEAT = 0.035;
+const BRANCH = 0.26;
+const BRANCH_GAP = 0.01;
+const POKE = 0.4;
+const GRIP = 0.7;
+const OPEN = 0.8;
+const OPENED = 1.3;
+const RISE = 1.02;
+const MASK_DELAY = 0.09;
+const EYE_PULSE = 1.58;
+const DIVE = 1.8;
+const ORIGINAL_SECONDS = 1.8;
+const DIM_IN = 0.16 * ORIGINAL_SECONDS;
+const afterDive = (fraction: number) =>
+  DIVE + (fraction - 0.57) * ORIGINAL_SECONDS;
+export const BLACKOUT = afterDive(0.74);
+const REVEAL = afterDive(0.77);
+const DIM_OUT = afterDive(0.91);
+export const RIFT_SECONDS = afterDive(1);
+export const MOBILE_RIFT_SECONDS = RIFT_SECONDS * (1.3 / ORIGINAL_SECONDS);
+
+const branches = [
+  "M-8 -134 -27 -149 -34 -146 -65 -176",
+  "M1 -102 29 -119 27 -111 68 -139",
+  "M-5 -50 -39 -66 -53 -62 -92 -84",
+  "M5 -30 42 -49 60 -43 88 -58",
+  "M-6 33 -33 51 -44 46 -76 68",
+  "M5 55 30 73 38 68 84 98",
+  "M-3 115 -26 140 -38 138 -59 173",
+  "M4 133 27 148 36 145 55 168",
+];
+
+// Both torn edges follow the raised artwork in its native coordinates.
+const TEAR =
+  "M289 61 271 90 237 114 241 104 218 129 207 166 196 177 199 169 179 222 164 263 168 286 159 313 166 305 175 366 198 407 194 394 215 426 242 448 255 479 277 444 303 422 313 399 339 376 347 350 360 344 359 318 381 304 378 280 387 291 377 215 359 165 355 172 341 132 316 103 317 114Z";
+const TEAR_ORIGIN = "259 280";
+
+// Static cutouts in the supplied 496 × 619 image's pixel coordinates.
+const eyes =
+  "M211 339 Q223 330 235 352 Q235 368 216 357Z M298 364 Q303 345 323 347 Q329 361 305 368Z";
+const cutouts = {
+  body: "M171 290 L186 249 201 208 221 168 225 149 248 128 273 110 289 86 316 117 351 172 Q381 224 375 321 L355 330 351 315 Q335 263 309 256 L249 252 Q178 280 174 338Z",
+  mask: "M175 338 Q178 281 249 253 L309 257 Q335 264 350 316 L355 364 341 363 337 388 323 401 325 409 304 418 301 433 270 463 265 477 255 485 246 465 Q184 447 175 338Z",
+  eyes,
+  left: "M127 83 Q164 102 185 148 L204 181 191 194 181 181 193 216 178 227 160 199 182 247 169 257 Q145 234 127 172 L162 205 125 129 Q121 110 157 154Z M181 109 Q203 122 219 155 L216 164 209 167 202 158Z",
+  right:
+    "M360 326 Q379 312 383 348 L398 397 Q366 382 358 339Z M344 370 Q357 354 369 382 L401 459 377 439 400 501 Q377 492 352 448 L370 493 Q327 469 305 420 L323 409 337 424 326 397 340 389 358 410Z",
+};
 
 function Creature() {
+  const art = useRef<SVGImageElement>(null);
+  useEffect(() => {
+    const skills = document.getElementById("skills");
+    const image = art.current;
+    if (!skills || !image) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        image.setAttribute("href", "/sprites/hollow.png");
+        observer.disconnect();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(skills);
+    return () => observer.disconnect();
+  }, []);
   return (
     <svg
       className="rift-creature absolute inset-0 size-full overflow-visible"
-      viewBox="-150 -200 300 400"
+      viewBox="109 80 300 400"
     >
-      <path
-        fill={BLACK}
-        stroke={SILVER}
-        strokeWidth={OUTLINE_PX}
-        vectorEffect="non-scaling-stroke"
-        strokeLinejoin="round"
-        d="M0 -153 Q-48 -150 -52 -96 L-56 -58 -89 -84 -81 -49 -127 -65 -109 -30 -158 -5 -180 71 -151 47 -157 100 -119 79 -132 135 -74 117 -51 153 -25 139 0 178 25 139 51 153 74 117 132 135 119 79 157 100 151 47 180 71 158 -5 109 -30 127 -65 81 -49 89 -84 56 -58 52 -96 Q48 -150 0 -153Z"
-      />
-      <g transform={`translate(0 -66) scale(${MASK_SCALE})`}>
+      <defs>
+        <image id="hollow-art" ref={art} width="496" height="619" />
+        {Object.entries(cutouts).map(([name, path]) => (
+          <clipPath key={name} id={`hollow-${name}`}>
+            <path clipRule="evenodd" d={name === "mask" ? path + eyes : path} />
+          </clipPath>
+        ))}
+        <clipPath id="hollow-opening">
+          <path d={TEAR} />
+        </clipPath>
+        <clipPath id="hollow-edge-right">
+          <rect x="305" width="220" height="619" />
+        </clipPath>
+        <clipPath id="hollow-edge-left">
+          <rect width="219" height="619" />
+        </clipPath>
+      </defs>
+      <g className="rift-edges" fill="none" strokeLinejoin="bevel">
         <path
-          fill={MASK}
-          d="M0 -68 C-43 -68 -49 -32 -37 10 Q-30 47 -15 65 Q0 76 15 65 Q30 47 37 10 C49 -32 43 -68 0 -68Z"
+          d={TEAR}
+          stroke={SILVER}
+          strokeWidth={RIM_PX}
+          vectorEffect="non-scaling-stroke"
         />
-        <g fill={BLACK}>
-          <path d="M-33 -23 Q-7 -20 -5 -3 Q-8 10 -24 1 Q-32 -5 -33 -23Z" />
-          <path d="M33 -23 Q7 -20 5 -3 Q8 10 24 1 Q32 -5 33 -23Z" />
-          <path d="M0 5 L-5 24 0 21 5 24Z" />
-        </g>
         <path
-          d="M-26 34 Q0 44 26 34 M0 39 V61 M-10 38 L-8 58 M10 38 L8 58 M-19 36 L-15 52 M19 36 L15 52"
-          fill="none"
-          stroke={BLACK}
-          strokeWidth={TOOTH_WIDTH}
-          strokeLinecap="round"
+          className="hidden md:block"
+          stroke={CRIMSON}
+          strokeWidth={CRACK_PX}
+          vectorEffect="non-scaling-stroke"
+          d="M218 129 201 109 202 117 160 74 M183 98 178 78 M179 222 147 202 151 213 109 186 M164 263 127 289 132 279 86 301 M127 289 107 315 M198 407 163 420 167 411 128 441 M341 132 376 106 374 118 412 82 M376 106 383 84 M377 215 411 193 405 206 454 175 M411 193 439 192 M381 304 417 322 411 312 457 340 M303 422 337 443 333 433 365 467"
         />
       </g>
+      <g className="rift-emergence" clipPath="url(#hollow-opening)">
+        <g className="rift-body">
+          <use href="#hollow-art" clipPath="url(#hollow-body)" />
+        </g>
+        <g className="rift-mask">
+          <use href="#hollow-art" clipPath="url(#hollow-mask)" />
+          <use
+            className="rift-eyes"
+            href="#hollow-art"
+            clipPath="url(#hollow-eyes)"
+          />
+        </g>
+      </g>
+      {(["left", "right"] as const).map((side) => (
+        <g key={side} className={`rift-hand-${side}`}>
+          <g clipPath={`url(#hollow-edge-${side})`}>
+            <g className={`rift-fingers-${side}`}>
+              <use href="#hollow-art" clipPath={`url(#hollow-${side})`} />
+            </g>
+          </g>
+        </g>
+      ))}
     </svg>
   );
 }
@@ -87,33 +168,33 @@ export function RiftEffects() {
             viewBox="-150 -200 300 400"
           >
             <path
+              className="rift-line"
+              pathLength={DASH_LENGTH}
+              strokeDasharray={DASH_LENGTH}
               d="M1 -199 -10 -115 4 -129 -6 -39 9 -52 -9 49 7 35 -5 129 6 114 -2 199"
               stroke={SILVER}
               strokeWidth={SLIT_PX}
               fill="none"
               vectorEffect="non-scaling-stroke"
             />
+            {branches.map((d, i) => (
+              <path
+                key={d}
+                d={d}
+                className={
+                  i % 4 < 2 ? "rift-branch" : "rift-branch hidden md:block"
+                }
+                stroke={SILVER}
+                fill="none"
+              />
+            ))}
           </svg>
           <svg
-            className="rift-cracks hidden md:block absolute inset-0 size-full overflow-visible"
-            viewBox="-150 -200 300 400"
+            className="rift-mouth absolute inset-0 size-full overflow-visible"
+            viewBox="109 80 300 400"
           >
-            <path
-              d="M-76 -140 -115 -163 -112 -151 -171 -196 M-114 -159 -138 -197 M-124 -60 -165 -94 -163 -78 -216 -110 M-125 36 -189 69 -179 49 -238 71 M-187 67 -211 103 M104 -116 143 -154 141 -136 185 -168 M135 -40 189 -78 179 -56 241 -97 M193 -65 230 -61 M103 88 171 112 159 94 212 127 M165 109 186 149"
-              stroke={CRIMSON}
-              strokeWidth={CRACK_PX}
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-            />
+            <path d={TEAR} fill={BLACK} />
           </svg>
-          <div
-            className="rift-mouth absolute inset-0"
-            style={{
-              background: BLACK,
-              border: `${RIM_PX}px solid ${SILVER}`,
-              borderRadius: "50%",
-            }}
-          />
           <Creature />
         </div>
       </div>
@@ -129,18 +210,19 @@ export function animateRift(
   mobile: boolean,
 ) {
   const get = (name: string) =>
-    overlay.querySelector<HTMLElement | SVGSVGElement>(".rift-" + name)!;
+    overlay.querySelector<HTMLElement | SVGElement>(".rift-" + name)!;
   const frame = get("frame");
   const mouth = get("mouth");
   const creature = get("creature");
   const scale = mobile ? MOBILE_CREATURE_SCALE : CREATURE_SCALE;
   frame.style.width = mobile ? MOBILE_RIFT_WIDTH : RIFT_WIDTH;
-  // An ellipse covers the corners when the normalized half-diagonal fits.
+  // The tear contains a 140 × 180 rectangle centered on the frame.
+  // Scale that interior rectangle past every corner before landing.
   const cover =
     COVER_MARGIN *
-    Math.hypot(
-      overlay.clientWidth / frame.clientWidth,
-      overlay.clientHeight / frame.clientHeight,
+    Math.max(
+      (overlay.clientWidth * 300) / (frame.clientWidth * 140),
+      (overlay.clientHeight * 400) / (frame.clientHeight * 180),
     );
 
   animateDim(
@@ -148,39 +230,116 @@ export function animateRift(
     overlay.querySelector(".punch-dim")!,
     DIM_IN,
     DIM_OUT,
-    1 - DIM_OUT,
+    RIFT_SECONDS - DIM_OUT,
   );
+  const branchPaths = overlay.querySelectorAll(".rift-branch");
   tl.fromTo(
-    get("slit"),
-    { scaleY: 0, opacity: 0 },
-    { scaleY: 1, opacity: 1, duration: OPEN - SLIT, ease: "power2.out" },
-    SLIT,
+    get("line"),
+    { strokeDashoffset: DASH_LENGTH },
+    { strokeDashoffset: 0, duration: SHAKE - DRAW, ease: "none" },
+    DRAW,
   )
-    .to(get("slit"), { opacity: 0, duration: (OPENED - OPEN) / 2 }, OPEN)
+    .to(frame, { x: SHAKE_PX, duration: SHAKE_BEAT }, SHAKE)
+    .to(frame, { x: -SHAKE_PX, duration: SHAKE_BEAT }, SHAKE + SHAKE_BEAT)
+    .to(frame, { x: 0, duration: SHAKE_BEAT }, SHAKE + 2 * SHAKE_BEAT)
+    .fromTo(
+      branchPaths,
+      {
+        opacity: 0,
+        scaleX: 0.2,
+        transformOrigin: (i: number) =>
+          i % 2 ? "left center" : "right center",
+      },
+      {
+        opacity: 1,
+        scaleX: 1,
+        duration: POKE - BRANCH - BRANCH_GAP * (branches.length - 1),
+        stagger: BRANCH_GAP,
+      },
+      BRANCH,
+    )
+    .to(get("slit"), { opacity: 0, duration: SLIT_FADE }, OPEN)
+    .fromTo(
+      get("edges"),
+      { scaleX: SLIT_WIDTH, svgOrigin: TEAR_ORIGIN, opacity: 0 },
+      { opacity: 1, duration: OPEN - GRIP },
+      GRIP,
+    )
+    .to(
+      get("edges"),
+      { scaleX: 1, duration: OPENED - OPEN, ease: "power2.out" },
+      OPEN,
+    )
+    .fromTo(
+      get("emergence"),
+      { scaleX: SLIT_WIDTH, svgOrigin: TEAR_ORIGIN },
+      { scaleX: 1, duration: OPENED - OPEN, ease: "power2.out" },
+      OPEN,
+    )
     .fromTo(
       mouth,
-      { scaleX: SLIT_WIDTH, scaleY: SLIT_HEIGHT, opacity: 0 },
+      { opacity: 0, scale },
+      { opacity: 1, duration: (BLACKOUT - DIVE) / 2 },
+      DIVE,
+    )
+    .set(creature, { scale }, 0);
+
+  // Each palm stays behind a fixed edge while the tips cross it. Move
+  // the edge and hand together when the two sides of the tear separate.
+  for (const side of ["right", "left"] as const) {
+    const right = side === "right";
+    const start = right ? POKE : GRIP;
+    const grip = right ? GRIP : OPEN;
+    const direction = right ? 1 : -1;
+    tl.fromTo(
+      get("fingers-" + side),
+      { x: -direction * 105 },
+      { x: 0, duration: grip - start, ease: "sine.out" },
+      start,
+    ).fromTo(
+      get("hand-" + side),
+      { x: right ? -46 : 40, y: right ? -93 : 70 },
       {
-        scaleX: 1,
-        scaleY: 1,
-        opacity: 1,
+        x: right ? 18 : -16,
+        y: right ? -46 : 32,
         duration: OPENED - OPEN,
         ease: "power2.out",
       },
       OPEN,
-    )
-    .fromTo(
-      creature,
-      { yPercent: RISE_PERCENT, scale: scale * RISE_SCALE, opacity: 0 },
+    );
+  }
+  tl.to(
+    get("fingers-right"),
+    { scaleX: 0.88, svgOrigin: "305 410", duration: OPEN - GRIP },
+    GRIP,
+  ).to(get("fingers-right"), { scaleX: 1, duration: OPENED - OPEN }, OPEN);
+  for (const part of ["body", "mask"]) {
+    const start = part === "body" ? RISE : RISE + MASK_DELAY;
+    tl.fromTo(
+      get(part),
+      { y: 112, scale: 0.9, svgOrigin: TEAR_ORIGIN, opacity: 0 },
       {
-        yPercent: 0,
-        scale,
+        y: -18,
+        scale: 1,
         opacity: 1,
-        duration: RAISED - RISE,
+        duration: DIVE - start,
         ease: "power2.out",
       },
-      RISE,
-    )
+      start,
+    );
+  }
+  tl.fromTo(
+    get("eyes"),
+    { opacity: 0.45 },
+    {
+      opacity: 1,
+      duration: (DIVE - EYE_PULSE) / 2,
+      repeat: 1,
+      yoyo: true,
+      ease: "sine.inOut",
+    },
+    EYE_PULSE,
+  )
     .to(
       mouth,
       { scale: cover, duration: BLACKOUT - DIVE, ease: "power2.inOut" },
@@ -207,14 +366,12 @@ export function animateRift(
     .fromTo(
       projects,
       { opacity: 0, scale: PROJECTS_SCALE },
-      { opacity: 1, scale: 1, duration: 1 - REVEAL, ease: "power2.out" },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: RIFT_SECONDS - REVEAL,
+        ease: "power2.out",
+      },
       REVEAL,
     );
-  if (!mobile)
-    tl.fromTo(
-      get("cracks"),
-      { scaleX: CRACK_START, opacity: 0 },
-      { scaleX: 1, opacity: 1, duration: OPENED - OPEN },
-      OPEN,
-    ).to(get("cracks"), { opacity: 0, duration: BLACKOUT - DIVE }, DIVE);
 }
